@@ -15,7 +15,8 @@
         </p>
         <p class="char-desc">{{ character.description }}</p>
         <div class="flex gap-2" style="margin-top:16px">
-          <button class="btn btn-primary" @click="showReviewModal = true">Write Character Review</button>
+          <button v-if="!userHasReviewed" class="btn btn-primary" @click="showReviewModal = true">Write Character Review</button>
+          <span v-else class="badge badge-gray" style="padding:8px 14px">✓ You reviewed this character</span>
           <template v-if="authStore.isAdmin">
             <button class="btn btn-ghost" @click="showEdit = true">Edit</button>
           </template>
@@ -33,31 +34,71 @@
         </div>
       </div>
 
-      <div v-if="reviews.length" style="display:flex;flex-direction:column;gap:16px">
-        <div v-for="r in reviews" :key="r.characterReviewId" class="card review-card">
-          <div class="review-header">
-            <div class="sub-ratings">
-              <div v-for="field in ratingFields" :key="field.key" class="sub-rating">
+      <div v-if="reviews.length" style="display:flex;flex-direction:column;gap:12px">
+        <div
+          v-for="r in reviews"
+          :key="r.characterReviewId"
+          class="card review-card"
+          @click="openExpanded(r)"
+        >
+          <!-- Top-right action buttons (owner only) -->
+          <div v-if="r.userId === authStore.userId" class="review-actions" @click.stop>
+            <button class="btn-icon action-btn" title="Edit" @click="editReview(r)">✎</button>
+            <button class="btn-icon action-btn action-btn--danger" title="Delete" @click="deleteReview(r)">✕</button>
+          </div>
+
+          <!-- Three-column layout: portrait | ratings | text -->
+          <div class="review-row">
+
+            <!-- 1. Portrait -->
+            <div class="review-portrait">
+              <img
+                v-if="r.aiImageUrl"
+                :src="r.aiImageUrl"
+                :alt="`Portrait for ${character.name}`"
+                class="portrait-img"
+              />
+              <div v-else class="portrait-placeholder">
+                <svg viewBox="0 0 512 768" xmlns="http://www.w3.org/2000/svg" class="placeholder-svg">
+                  <rect width="512" height="768" fill="none"/>
+                  <path d="M256 420 C140 420 60 490 40 768 L472 768 C452 490 372 420 256 420Z"
+                    fill="rgba(200,146,58,0.08)" stroke="rgba(200,146,58,0.2)" stroke-width="4"/>
+                  <circle cx="256" cy="280" r="120"
+                    fill="rgba(200,146,58,0.08)" stroke="rgba(200,146,58,0.2)" stroke-width="4"/>
+                  <text x="256" y="310" text-anchor="middle"
+                    font-family="'Playfair Display', Georgia, serif"
+                    font-size="120" font-weight="700" fill="rgba(200,146,58,0.45)">{{ initial }}</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- 2. Ratings (label + stars aligned, fixed label width) -->
+            <div class="review-ratings">
+              <div v-for="field in ratingFields" :key="field.key" class="rating-row">
                 <span class="sub-label">{{ field.label }}</span>
                 <StarRating :value="r[field.key]" />
               </div>
+              <div class="rating-row overall-row">
+                <span class="sub-label overall-label">Overall</span>
+                <StarRating :value="r.overallRating" :show-value="true" class="overall-stars" />
+              </div>
             </div>
-            <div class="review-overall">
-              <span class="form-label">Overall</span>
-              <StarRating :value="r.overallRating" :show-value="true" />
+
+            <!-- 3. Text + footer -->
+            <div class="review-text-col">
+              <div class="review-text-fade-wrap">
+                <p class="review-text-inner">{{ r.reviewText }}</p>
+                <div class="text-fade-edge"></div>
+              </div>
+              <div class="review-footer">
+                <span class="text-muted" style="font-size:0.75rem">{{ formatDate(r.createdAt) }}</span>
+              </div>
             </div>
+
           </div>
-          <p style="color:var(--text);margin-top:12px">{{ r.reviewText }}</p>
-          <div class="review-footer">
-            <span class="text-muted" style="font-size:0.78rem">{{ formatDate(r.createdAt) }}</span>
-            <div v-if="r.userId === authStore.userId" class="flex gap-2">
-              <button class="btn-icon" style="font-size:0.8rem" @click="editReview(r)">✎</button>
-              <button class="btn-icon" style="font-size:0.8rem;color:var(--danger)" @click="deleteReview(r)">✕</button>
-            </div>
-          </div>
-          <div v-if="r.aiImageUrl" style="margin-top:12px">
-            <img :src="r.aiImageUrl" alt="AI Portrait" style="border-radius:var(--radius);max-height:200px;border:1px solid var(--border)" />
-          </div>
+
+          <!-- Expand hint pinned to bottom-right of the card -->
+          <span class="expand-hint">Click to expand</span>
         </div>
       </div>
 
@@ -68,13 +109,78 @@
       </div>
     </section>
 
+    <!-- ── Expanded popup ── -->
+    <Teleport to="body">
+      <Transition name="card-expand">
+        <div v-if="expandedReview" class="expand-overlay" @click.self="closeExpanded">
+          <div class="expand-card">
+            <button class="expand-close" @click="closeExpanded">✕</button>
+
+            <!-- Character name title -->
+            <div class="expand-title">{{ character.name }}</div>
+
+            <!-- Top section: portrait (left) + ratings (right) -->
+            <div class="expand-top">
+
+              <!-- Portrait with spacing and border -->
+              <div class="expand-portrait-wrap">
+                <img
+                  v-if="expandedReview.aiImageUrl"
+                  :src="expandedReview.aiImageUrl"
+                  :alt="`Portrait for ${character.name}`"
+                  class="expand-portrait-img"
+                />
+                <div v-else class="expand-portrait-placeholder">
+                  <svg viewBox="0 0 512 768" xmlns="http://www.w3.org/2000/svg" class="placeholder-svg">
+                    <rect width="512" height="768" fill="none"/>
+                    <path d="M256 420 C140 420 60 490 40 768 L472 768 C452 490 372 420 256 420Z"
+                      fill="rgba(200,146,58,0.08)" stroke="rgba(200,146,58,0.2)" stroke-width="4"/>
+                    <circle cx="256" cy="280" r="120"
+                      fill="rgba(200,146,58,0.08)" stroke="rgba(200,146,58,0.2)" stroke-width="4"/>
+                    <text x="256" y="310" text-anchor="middle"
+                      font-family="'Playfair Display', Georgia, serif"
+                      font-size="120" font-weight="700" fill="rgba(200,146,58,0.45)">{{ initial }}</text>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Ratings: 5 sub-ratings + overall, stacked to fill portrait height, aligned -->
+              <div class="expand-ratings">
+                <div v-for="field in ratingFields" :key="field.key" class="expand-rating-row">
+                  <span class="sub-label">{{ field.label }}</span>
+                  <StarRating :value="expandedReview[field.key]" class="expand-stars" />
+                </div>
+                <div class="expand-rating-row expand-overall-row">
+                  <span class="sub-label overall-label">Overall</span>
+                  <StarRating :value="expandedReview.overallRating" :show-value="true" class="expand-stars overall-stars" />
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Divider -->
+            <div class="expand-hdivider"></div>
+
+            <!-- Bottom: scrollable text -->
+            <div class="expand-bottom">
+              <p class="expand-text">{{ expandedReview.reviewText }}</p>
+              <div class="expand-meta">
+                <span class="text-muted" style="font-size:0.78rem">{{ formatDate(expandedReview.createdAt) }}</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
     <CharacterReviewModal :show="showReviewModal" :review="editingReview" :loading="reviewLoading" @close="closeReview" @submit="submitReview" />
     <CharacterFormModal :show="showEdit" :character="character" :books="books" :loading="editLoading" @close="showEdit=false" @submit="handleEdit" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { charactersApi, characterReviewsApi } from '@/api/index'
@@ -88,21 +194,22 @@ const route = useRoute()
 const authStore = useAuthStore()
 const toast = useToast()
 
-const character = ref(null)
-const reviews = ref([])
-const books = ref([])
+const character       = ref(null)
+const reviews         = ref([])
+const books           = ref([])
 const showReviewModal = ref(false)
-const editingReview = ref(null)
-const reviewLoading = ref(false)
-const showEdit = ref(false)
-const editLoading = ref(false)
+const editingReview   = ref(null)
+const reviewLoading   = ref(false)
+const showEdit        = ref(false)
+const editLoading     = ref(false)
+const expandedReview  = ref(null)
 
 const ratingFields = [
-  { key: 'depthComplexity', label: 'Depth' },
-  { key: 'characterDevelopment', label: 'Development' },
+  { key: 'depthComplexity',          label: 'Depth' },
+  { key: 'characterDevelopment',     label: 'Development' },
   { key: 'consistencyBelievability', label: 'Consistency' },
-  { key: 'impactOnStory', label: 'Impact' },
-  { key: 'memorability', label: 'Memorability' },
+  { key: 'impactOnStory',            label: 'Impact' },
+  { key: 'memorability',             label: 'Memorability' },
 ]
 
 const initial = computed(() => character.value?.name?.charAt(0)?.toUpperCase() || '?')
@@ -110,8 +217,20 @@ const avgOverall = computed(() => {
   if (!reviews.value.length) return 0
   return reviews.value.reduce((a, b) => a + b.overallRating, 0) / reviews.value.length
 })
+const userHasReviewed = computed(() =>
+  reviews.value.some(r => r.userId === authStore.userId)
+)
 
-function formatDate(d) { return new Date(d).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' }) }
+function formatDate(d) {
+  return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+function openExpanded(r) { expandedReview.value = r }
+function closeExpanded()  { expandedReview.value = null }
+
+function onKeyDown(e) { if (e.key === 'Escape') closeExpanded() }
+onMounted(() => window.addEventListener('keydown', onKeyDown))
+onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
 
 async function fetchAll() {
   const id = route.params.id
@@ -121,7 +240,7 @@ async function fetchAll() {
       characterReviewsApi.getAll({ characterId: id, pageSize: 100 }).catch(() => ({ data: { items: [] } })),
     ])
     character.value = c.data
-    reviews.value = r.data.items || []
+    reviews.value   = r.data.items || []
   } catch { toast.error('Failed to load character') }
 
   try {
@@ -146,8 +265,11 @@ async function submitReview(formData) {
     closeReview()
     const r = await characterReviewsApi.getAll({ characterId: route.params.id, pageSize: 100 }).catch(() => ({ data: { items: [] } }))
     reviews.value = r.data.items || []
-  } catch (e) { toast.error(e.response?.data || 'Failed to submit') }
-  finally { reviewLoading.value = false }
+  } catch (e) {
+    const data    = e.response?.data
+    const message = typeof data === 'string' ? data : data?.message || data?.title || 'Failed to submit review'
+    toast.error(message)
+  } finally { reviewLoading.value = false }
 }
 
 async function deleteReview(r) {
@@ -171,16 +293,321 @@ onMounted(fetchAll)
 </script>
 
 <style scoped>
+/* ── Back link ── */
 .back-link { font-size:0.85rem;color:var(--text-3);text-decoration:none;display:block;margin-bottom:20px; }
 .back-link:hover { color:var(--amber); }
+
+/* ── Hero ── */
 .char-hero { display:flex;gap:32px;margin-bottom:16px;align-items:flex-start; }
 .char-big-avatar { flex-shrink:0;width:80px;height:80px;border-radius:50%;background:var(--amber-dim);border:2px solid rgba(200,146,58,0.3);color:var(--amber-2);font-family:var(--font-display);font-weight:700;font-size:2rem;display:flex;align-items:center;justify-content:center; }
 .char-desc { color:var(--text-2);line-height:1.65;max-width:700px;margin-top:10px; }
-.review-card { padding:18px; }
-.review-header { display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap; }
-.sub-ratings { display:flex;flex-wrap:wrap;gap:12px; }
-.sub-rating { display:flex;flex-direction:column;gap:3px; }
-.sub-label { font-size:0.72rem;color:var(--text-3);text-transform:uppercase;letter-spacing:0.05em;font-weight:600; }
-.review-overall { display:flex;flex-direction:column;gap:3px; }
-.review-footer { display:flex;align-items:center;justify-content:space-between;margin-top:10px; }
+
+/* ════════════════════════════════════════
+   REVIEW CARD
+════════════════════════════════════════ */
+.review-card {
+  padding: 14px 16px;
+  /* right padding reserves space for the 2 action buttons (26px each + 5px gap + 10px margin = ~77px) */
+  padding-right: 80px;
+  position: relative;
+  cursor: pointer;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.review-card:hover {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px var(--amber-dim);
+}
+
+/* Action buttons — absolute top-right */
+.review-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 5px;
+  z-index: 2;
+}
+.action-btn { font-size: 0.75rem; width: 26px; height: 26px; padding: 0; }
+.action-btn--danger:hover { border-color: var(--danger); color: var(--danger); background: rgba(184,84,80,0.12); }
+
+/* Three-column row */
+.review-row {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+}
+
+/* ── 1. Portrait ── */
+.review-portrait {
+  flex-shrink: 0;
+  width: 152px;
+  height: 228px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border-2);
+  background: var(--bg-3);
+}
+.portrait-img { width:100%; height:100%; object-fit:cover; display:block; }
+.portrait-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+.placeholder-svg { width:100%; height:100%; }
+
+/* ── 2. Ratings column ── */
+.review-ratings {
+  flex-shrink: 0;
+  /* 72px label + 5×1rem stars (~90px) + value (~30px) + gaps = ~210px min */
+  width: 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-top: 2px;
+  padding-right: 12px;
+}
+.rating-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+}
+.rating-row + .rating-row {
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+/* Fixed-width label keeps all star columns aligned */
+.sub-label {
+  font-size: 0.62rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  font-family: var(--font-body);
+  white-space: nowrap;
+  /* All labels same width → stars line up */
+  min-width: 72px;
+}
+/* Overall row */
+.overall-row {
+  padding-top: 7px !important;
+  margin-top: 7px;
+  border-top: 1px solid var(--border) !important;
+}
+.overall-label { color: var(--amber-2); }
+.overall-stars :deep(.star)       { font-size: 1.05rem; }
+.overall-stars :deep(.star-value) { font-size: 0.88rem; color: var(--amber-2); font-weight: 600; }
+
+/* ── 3. Text column ── */
+.review-text-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-left: 1px solid var(--border);
+  padding-left: 14px;
+}
+
+/* Fading text — taller so more content shows */
+.review-text-fade-wrap {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  /* portrait 228px minus footer 28px = 200px */
+  max-height: 200px;
+}
+.review-text-inner {
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  word-break: break-word;
+}
+.text-fade-edge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 56px;
+  background: linear-gradient(to bottom, transparent, var(--bg-2));
+  pointer-events: none;
+}
+
+/* Footer */
+.review-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  flex-shrink: 0;
+}
+.expand-hint {
+  position: absolute;
+  bottom: 10px;
+  right: 14px;
+  font-size: 0.7rem;
+  color: var(--text-3);
+  font-style: italic;
+  opacity: 0;
+  transition: opacity var(--transition);
+  pointer-events: none;
+}
+.review-card:hover .expand-hint { opacity: 1; }
+
+
+/* ════════════════════════════════════════
+   EXPANDED POPUP
+════════════════════════════════════════ */
+.expand-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(6px);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.expand-card {
+  background: var(--bg-2);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-2);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  max-width: 680px;
+  width: 100%;
+  max-height: 88vh;
+  position: relative;
+}
+
+.expand-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-2);
+  background: var(--bg-3);
+  color: var(--text-2);
+  cursor: pointer;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+}
+.expand-close:hover { border-color: var(--danger); color: var(--danger); background: rgba(184,84,80,0.12); }
+
+/* ── Top: portrait + ratings ── */
+.expand-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text);
+  padding: 18px 20px 0 20px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.expand-top {
+  display: flex;
+  gap: 0;
+  flex-shrink: 0;
+}
+
+/* Portrait: spaced from edges, bordered, rounded */
+.expand-portrait-wrap {
+  flex-shrink: 0;
+  padding: 16px 0 16px 16px;
+}
+.expand-portrait-img,
+.expand-portrait-placeholder {
+  width: 200px;
+  height: 300px; /* 2:3 */
+  border-radius: var(--radius);
+  border: 1px solid var(--border-2);
+  object-fit: cover;
+  display: block;
+}
+.expand-portrait-placeholder {
+  background: var(--bg-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.expand-portrait-placeholder .placeholder-svg { width:100%; height:100%; }
+
+/* Ratings: fill remaining width, stacked to match portrait height */
+.expand-ratings {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 16px 40px 16px 24px; /* extra right so close btn doesn't overlap */
+  min-width: 0;
+}
+.expand-rating-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.expand-rating-row + .expand-rating-row {
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+.expand-overall-row {
+  margin-top: 7px;
+  padding-top: 8px !important;
+  border-top: 1px solid var(--border) !important;
+}
+/* Fixed label width for star alignment in popup */
+.expand-rating-row .sub-label {
+  min-width: 80px;
+}
+/* Slightly bigger stars in popup */
+.expand-stars :deep(.star)       { font-size: 1.1rem; }
+.expand-stars :deep(.star-value) { font-size: 0.9rem; color: var(--amber-2); font-weight: 600; }
+
+/* ── Horizontal divider ── */
+.expand-hdivider {
+  flex-shrink: 0;
+  height: 1px;
+  background: var(--border);
+  margin: 0 16px;
+}
+
+/* ── Bottom: text ── */
+.expand-bottom {
+  flex-shrink: 0;
+  padding: 16px 20px 20px 16px;
+  display: flex;
+  flex-direction: column;
+}
+.expand-text {
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.72;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.expand-meta { margin-top: 12px; flex-shrink: 0; }
+
+/* ── Transitions ── */
+.card-expand-enter-active { animation: overlayIn 0.2s ease; }
+.card-expand-leave-active { animation: overlayIn 0.16s ease reverse; }
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.card-expand-enter-active .expand-card {
+  animation: cardSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card-expand-leave-active .expand-card {
+  animation: cardSlideIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) reverse;
+}
+@keyframes cardSlideIn {
+  from { transform: scale(0.94) translateY(14px); opacity: 0; }
+  to   { transform: scale(1) translateY(0); opacity: 1; }
+}
 </style>

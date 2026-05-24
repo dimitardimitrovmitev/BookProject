@@ -52,7 +52,7 @@ namespace BookProject.DTOs
         public class CharacterReviewUpdateDTO
         {
             [Required]
-            [StringLength(1000, MinimumLength = 5, ErrorMessage = "Review text must be between 5 and 1000 characters.")]
+            [StringLength(3000, MinimumLength = 5, ErrorMessage = "Review text must be between 5 and 1000 characters.")]
             public string ReviewText { get; set; } = null!;
 
             [Range(1.0, 5.0, ErrorMessage = "Rating must be between 1.0 and 5.0.")]

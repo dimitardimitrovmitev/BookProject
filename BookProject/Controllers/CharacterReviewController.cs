@@ -66,7 +66,11 @@ namespace BookProject.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateReview([FromBody] CharacterReviewCreateDTO dto)
         {
-            var reviewModel = dto.ToCharacterReviewFromCreateDTO(GetCurrentUserId());
+            var userId = GetCurrentUserId();
+            if (await _reviewRepo.HasExistingReviewAsync(userId, dto.CharacterId))
+                return Conflict("You have already reviewed this character.");
+
+            var reviewModel = dto.ToCharacterReviewFromCreateDTO(userId);
             var created = await _reviewRepo.CreateReviewAsync(reviewModel);
             return CreatedAtAction(nameof(GetReview), new { id = created.CharacterReviewId }, created.ToReadDTO());
         }

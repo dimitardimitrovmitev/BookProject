@@ -17,8 +17,8 @@ builder.Services.AddControllers(mvcOptions =>
 {
     options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
 });
-builder.Services.AddEndpointsApiExplorer();
 
+builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(option =>
 {
     option.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -80,14 +80,15 @@ builder.Services.AddScoped<ICharacterReviewRepository, CharacterReviewRepository
 builder.Services.AddScoped<IBookReviewRepository, BookReviewRepository>();
 builder.Services.AddScoped<IUserBookRepository, UserBookRepository>();
 builder.Services.AddScoped<TokenService>();
-
 builder.Services.AddHttpClient<ImageGenerationService>();
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins(
+                "http://localhost:5173",
+                "https://localhost:5173")
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -95,10 +96,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-
 app.UseMiddleware<ErrorHandlingMiddleware>();
-app.UseCors("AllowFrontend");
-
 
 if (app.Environment.IsDevelopment())
 {
@@ -106,10 +104,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseCors("AllowFrontend");
+if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();

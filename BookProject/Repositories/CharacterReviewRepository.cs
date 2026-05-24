@@ -64,6 +64,12 @@ namespace BookProject.Repositories
             return await _context.CharacterReviews.FindAsync(id);
         }
 
+        public async Task<bool> HasExistingReviewAsync(int userId, int characterId)
+        {
+            return await _context.CharacterReviews
+                .AnyAsync(r => r.UserId == userId && r.CharacterId == characterId);
+        }
+
         public async Task<CharacterReview> CreateReviewAsync(CharacterReview review)
         {
             await _context.CharacterReviews.AddAsync(review);

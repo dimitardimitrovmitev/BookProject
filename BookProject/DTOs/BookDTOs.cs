@@ -20,7 +20,7 @@ namespace BookProject.DTOs
 
             public DateTime PublishedDate { get; set; } = DateTime.Now;
 
-            
+
             [StringLength(50)]
             public string? OpenLibraryId { get; set; }
 
@@ -36,8 +36,9 @@ namespace BookProject.DTOs
             public string Description { get; set; } = null!;
             public DateTime PublishedDate { get; set; }
             public string OpenLibraryId { get; set; } = null!;
-
             public string? CoverUrl { get; set; } = null!;
+            public float? AverageRating { get; set; }
+            public int ReviewCount { get; set; }
         }
 
         public class BookOpenLibraryDTO

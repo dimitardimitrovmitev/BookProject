@@ -30,7 +30,11 @@ namespace BookProject.Mappers
                 Description = book.Description,
                 PublishedDate = book.PublishedDate,
                 OpenLibraryId = book.OpenLibraryId,
-                CoverUrl = book.CoverUrl
+                CoverUrl = book.CoverUrl,
+                ReviewCount = book.Reviews.Count,
+                AverageRating = book.Reviews.Count > 0
+                    ? (float)book.Reviews.Average(r => r.Rating)
+                    : null
             };
         }
 

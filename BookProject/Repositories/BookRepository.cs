@@ -19,7 +19,7 @@ namespace BookProject.Repositories
 
         public async Task<PagedResult<Book>> GetAllBooksAsync(BookQueryObject query)
         {
-            var books = _context.Books.AsQueryable();
+            var books = _context.Books.Include(b => b.Reviews).AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(query.Search))
             {
@@ -59,7 +59,7 @@ namespace BookProject.Repositories
 
         public async Task<Book?> GetBookByIdAsync(int id)
         {
-            return await _context.Books.FindAsync(id);
+            return await _context.Books.Include(b => b.Reviews).FirstOrDefaultAsync(b => b.Id == id);
         }
 
         public async Task<Book> AddBookAsync(Book book)

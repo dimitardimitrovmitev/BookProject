@@ -30,11 +30,11 @@
     </div>
 
     <!-- Grid -->
-    <div v-if="loading" class="grid-4" style="margin-top:24px">
+    <div v-if="loading" class="grid-6" style="margin-top:24px">
       <div v-for="i in 8" :key="i" class="skeleton" style="height:280px;border-radius:12px" />
     </div>
 
-    <div v-else-if="books.length" class="grid-4" style="margin-top:24px">
+    <div v-else-if="books.length" class="grid-6" style="margin-top:24px">
       <div v-for="book in books" :key="book.id" style="position:relative">
         <BookCard :book="book" />
         <div v-if="authStore.isAdmin" class="admin-actions">

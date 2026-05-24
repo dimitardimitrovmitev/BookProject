@@ -110,7 +110,7 @@
         <div v-for="r in charReviews" :key="r.characterReviewId" class="card review-item">
           <div class="review-item-header">
             <RouterLink :to="`/characters/${r.characterId}`" class="review-book-link">
-              Character #{{ r.characterId }}
+              {{ charMap[r.characterId]?.name || `Character #${r.characterId}` }}
             </RouterLink>
             <StarRating :value="r.overallRating" :show-value="true" />
           </div>
@@ -147,7 +147,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { usersApi } from '@/api/users'
-import { userBooksApi, bookReviewsApi, characterReviewsApi } from '@/api/index'
+import { userBooksApi, bookReviewsApi, characterReviewsApi, charactersApi } from '@/api/index'
 import { booksApi } from '@/api/books'
 import StarRating from '@/components/common/StarRating.vue'
 
@@ -160,6 +160,7 @@ const activeTab = ref('books')
 const userBooks = ref([])
 const userBooksLoading = ref(false)
 const bookMap = ref({})
+const charMap = ref({})
 const coverErrors = ref({})
 
 const bookReviews = ref([])
@@ -249,11 +250,17 @@ async function fetchCharReviews() {
   try {
     const { data } = await characterReviewsApi.getAll({ userId: route.params.id, pageSize: 100 })
     charReviews.value = data.items || []
+
+    const ids = [...new Set(charReviews.value.map(r => r.characterId))].filter(id => !charMap.value[id])
+    const results = await Promise.allSettled(ids.map(id => charactersApi.getById(id)))
+    results.forEach((r, i) => {
+      if (r.status === 'fulfilled') charMap.value[ids[i]] = r.value.data
+    })
   } catch {}
   finally { charReviewsLoading.value = false }
 }
 
-// Lazy load tabs
+// Lazy load tab content (books detail) but keep counts accurate
 watch(activeTab, (tab) => {
   if (tab === 'bookreviews' && !bookReviews.value.length) fetchBookReviews()
   if (tab === 'charreviews' && !charReviews.value.length) fetchCharReviews()
@@ -262,6 +269,8 @@ watch(activeTab, (tab) => {
 onMounted(async () => {
   await fetchUser()
   fetchUserBooks()
+  fetchBookReviews()
+  fetchCharReviews()
 })
 </script>
 
