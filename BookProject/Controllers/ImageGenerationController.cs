@@ -48,12 +48,21 @@ namespace BookProject.Controllers
         {
             var generation = await _imageRepo.GetGenerationByIdAsync(id);
             if (generation is null) return NotFound();
+
+            // Only the owner (or an admin) may view a generation.
+            if (generation.UserId != GetCurrentUserId() && !User.IsInRole("Admin"))
+                return Forbid();
+
             return Ok(generation);
         }
 
         [HttpGet("user/{userId}")]
         public async Task<IActionResult> GetGenerationsByUser([FromRoute] int userId)
         {
+            // Users may only list their own generations; admins may list anyone's.
+            if (userId != GetCurrentUserId() && !User.IsInRole("Admin"))
+                return Forbid();
+
             var generations = await _imageRepo.GetGenerationsByUserAsync(userId);
             if (generations == null || generations.Count == 0)
                 return NotFound("No image generations found for the specified user.");

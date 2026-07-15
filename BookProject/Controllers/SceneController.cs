@@ -43,6 +43,11 @@ namespace BookProject.Controllers
         {
             var scene = await _sceneRepo.GetSceneByIdAsync(id);
             if (scene == null) return NotFound();
+
+            // Only the owner (or an admin) may view a scene.
+            if (scene.UserId != GetCurrentUserId() && !User.IsInRole("Admin"))
+                return Forbid();
+
             return Ok(scene.ToReadDTO());
         }
 

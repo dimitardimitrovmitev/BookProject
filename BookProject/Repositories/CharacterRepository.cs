@@ -133,6 +133,16 @@ namespace BookProject.Repositories
 
             if (character == null) return null;
 
+            // Clean up join-table links first. These FKs are NoAction at the DB level
+            // (SQL Server disallows multiple cascade paths into the join tables), so we
+            // remove the links in application code. The scenes and generations themselves
+            // are preserved — they simply no longer reference this character.
+            var sceneLinks = _context.SceneCharacters.Where(sc => sc.CharacterId == id);
+            _context.SceneCharacters.RemoveRange(sceneLinks);
+
+            var generationLinks = _context.ImageGenerationCharacters.Where(igc => igc.CharacterId == id);
+            _context.ImageGenerationCharacters.RemoveRange(generationLinks);
+
             _context.Characters.Remove(character);
             await _context.SaveChangesAsync();
             return character;
