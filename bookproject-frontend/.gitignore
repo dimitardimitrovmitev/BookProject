@@ -1,0 +1,7 @@
+# Local env files (keep .env.example committed, ignore real ones)
+.env
+.env.local
+.env.*.local
+
+# Build output
+dist/

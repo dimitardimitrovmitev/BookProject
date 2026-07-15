@@ -2,7 +2,9 @@ import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
 
 const apiClient = axios.create({
-  baseURL: 'http://localhost:5229',
+  // Reads VITE_API_URL from a .env file if present; otherwise falls back to
+  // the local backend so nothing needs to change for local development.
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5229',
   headers: { 'Content-Type': 'application/json' }
 })
 

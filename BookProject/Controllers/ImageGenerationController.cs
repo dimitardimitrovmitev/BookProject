@@ -24,13 +24,23 @@ namespace BookProject.Controllers
             _imageRepo = imageRepo;
         }
 
-        private int GetCurrentUserId() =>
-            int.Parse(User.FindFirstValue("userId")!);
+        private int GetCurrentUserId()
+        {
+            // Return 401 (via middleware) instead of crashing with a 500
+            // when the token has no valid userId claim.
+            if (!int.TryParse(User.FindFirstValue("userId"), out var userId))
+                throw new UnauthorizedAccessException("Invalid or missing user identity.");
+            return userId;
+        }
 
         // Gallery endpoint — supports filtering by userId, sceneId, characterId, bookId
         [HttpGet]
         public async Task<IActionResult> GetGenerations([FromQuery] ImageGenerationQueryObject query)
         {
+            // Non-admins may only ever see their own generations, regardless of filters.
+            if (!User.IsInRole("Admin"))
+                query.UserId = GetCurrentUserId();
+
             var result = await _imageRepo.GetAllGenerationsAsync(query);
 
             return Ok(new
@@ -64,17 +74,21 @@ namespace BookProject.Controllers
                 return Forbid();
 
             var generations = await _imageRepo.GetGenerationsByUserAsync(userId);
-            if (generations == null || generations.Count == 0)
-                return NotFound("No image generations found for the specified user.");
-            return Ok(generations);
+            return Ok(generations ?? new List<Models.ImageGeneration>());
         }
 
         [HttpGet("scene/{sceneId}")]
         public async Task<IActionResult> GetGenerationsByScene([FromRoute] int sceneId)
         {
             var generations = await _imageRepo.GetGenerationsBySceneAsync(sceneId);
-            if (generations == null || generations.Count == 0)
-                return NotFound("No image generations found for the specified scene.");
+
+            // Non-admins may only see their own generations for the scene.
+            if (!User.IsInRole("Admin"))
+            {
+                var currentUserId = GetCurrentUserId();
+                generations = generations.Where(g => g.UserId == currentUserId).ToList();
+            }
+
             return Ok(generations);
         }
 
@@ -106,9 +120,7 @@ namespace BookProject.Controllers
         public async Task<IActionResult> GetMyGenerations()
         {
             var generations = await _imageRepo.GetGenerationsByUserAsync(GetCurrentUserId());
-            if (generations == null || generations.Count == 0)
-                return NotFound("No generations found.");
-            return Ok(generations);
+            return Ok(generations ?? new List<Models.ImageGeneration>());
         }
     }
 }

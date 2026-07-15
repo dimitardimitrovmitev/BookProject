@@ -88,7 +88,7 @@ namespace BookProject.Repositories
                     .ToListAsync();
 
                 if (validCharacterIds.Count != characterIds.Count)
-                    throw new Exception("One or more Character IDs are invalid.");
+                    throw new ArgumentException("One or more Character IDs are invalid.");
 
                 foreach (var charId in validCharacterIds)
                 {
@@ -117,9 +117,20 @@ namespace BookProject.Repositories
 
             if (sceneDto.CharacterIds != null)
             {
+                // Validate that every supplied character ID exists before
+                // rebuilding the links — matching CreateSceneAsync. Without this,
+                // an invalid ID would cause an FK violation or link a bad row.
+                var validCharacterIds = await _context.Characters
+                    .Where(c => sceneDto.CharacterIds.Contains(c.CharacterId))
+                    .Select(c => c.CharacterId)
+                    .ToListAsync();
+
+                if (validCharacterIds.Count != sceneDto.CharacterIds.Count)
+                    throw new ArgumentException("One or more Character IDs are invalid.");
+
                 _context.SceneCharacters.RemoveRange(existingScene.SceneCharacters);
 
-                foreach (var charId in sceneDto.CharacterIds)
+                foreach (var charId in validCharacterIds)
                 {
                     _context.SceneCharacters.Add(new SceneCharacter
                     {

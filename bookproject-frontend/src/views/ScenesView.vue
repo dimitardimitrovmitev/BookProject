@@ -58,9 +58,18 @@
               <span v-if="formError" class="form-error">{{ formError }}</span>
             </div>
             <div class="form-group">
-              <label class="form-label">Characters (by ID)</label>
-              <input v-model="charIdsInput" class="form-input" placeholder="e.g. 1, 3, 7" />
-              <span class="form-hint">Comma-separated character IDs</span>
+              <label class="form-label">Characters</label>
+              <input v-model="characterSearch" class="form-input" placeholder="Search characters…" />
+              <div v-if="charactersLoading" class="char-picker-empty">Loading characters…</div>
+              <div v-else-if="filteredCharacters.length" class="char-picker">
+                <label v-for="c in filteredCharacters" :key="c.characterId" class="char-option">
+                  <input type="checkbox" :value="c.characterId" v-model="selectedCharacterIds" style="accent-color:var(--amber)" />
+                  <span class="char-option-name">{{ c.name }}</span>
+                  <span v-if="c.bookTitle" class="char-option-book">{{ c.bookTitle }}</span>
+                </label>
+              </div>
+              <div v-else class="char-picker-empty">No characters found</div>
+              <span class="form-hint">{{ selectedCharacterIds.length }} selected</span>
             </div>
           </div>
           <div class="modal-footer">
@@ -78,8 +87,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { scenesApi } from '@/api/index'
+import { ref, computed, onMounted } from 'vue'
+import { scenesApi, charactersApi } from '@/api/index'
 import { useToast } from '@/composables/useToast'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 
@@ -89,12 +98,26 @@ const loading = ref(false)
 const showForm = ref(false)
 const editingScene = ref(null)
 const form = ref({ title: '' })
-const charIdsInput = ref('')
 const formError = ref('')
 const formLoading = ref(false)
 const showDelete = ref(false)
 const deletingScene = ref(null)
 const deleteLoading = ref(false)
+
+// Character picker state
+const allCharacters = ref([])
+const charactersLoading = ref(false)
+const characterSearch = ref('')
+const selectedCharacterIds = ref([])
+
+const filteredCharacters = computed(() => {
+  const q = characterSearch.value.trim().toLowerCase()
+  if (!q) return allCharacters.value
+  return allCharacters.value.filter(c =>
+    c.name.toLowerCase().includes(q) ||
+    (c.bookTitle && c.bookTitle.toLowerCase().includes(q))
+  )
+})
 
 function formatDate(d) { return new Date(d).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) }
 
@@ -103,23 +126,41 @@ async function fetchScenes() {
   try {
     const { data } = await scenesApi.getMy()
     scenes.value = Array.isArray(data) ? data : (data.items || [])
-  } catch {}
+  } catch (e) {
+    // The API returns 404 when the user has no scenes — treat as empty, not an error.
+    if (e.response?.status === 404) {
+      scenes.value = []
+    } else {
+      toast.error(e.response?.data || 'Failed to load scenes')
+    }
+  }
   finally { loading.value = false }
+}
+
+async function fetchCharacters() {
+  charactersLoading.value = true
+  try {
+    const { data } = await charactersApi.getAll({ pageSize: 500 })
+    allCharacters.value = data.items || []
+  } catch (e) {
+    toast.error('Failed to load characters')
+  }
+  finally { charactersLoading.value = false }
 }
 
 function editScene(s) {
   editingScene.value = s
   form.value = { title: s.title }
-  charIdsInput.value = (s.characterIds || []).join(', ')
+  selectedCharacterIds.value = [...(s.characterIds || [])]
   showForm.value = true
 }
 
-function closeForm() { showForm.value = false; editingScene.value = null; form.value = { title: '' }; charIdsInput.value = ''; formError.value = '' }
+function closeForm() { showForm.value = false; editingScene.value = null; form.value = { title: '' }; selectedCharacterIds.value = []; characterSearch.value = ''; formError.value = '' }
 
 async function handleSubmit() {
   if (!form.value.title?.trim()) { formError.value = 'Title is required'; return }
   formError.value = ''
-  const characterIds = charIdsInput.value ? charIdsInput.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)) : []
+  const characterIds = [...selectedCharacterIds.value]
   formLoading.value = true
   try {
     if (editingScene.value) {
@@ -138,15 +179,18 @@ function confirmDelete(s) { deletingScene.value = s; showDelete.value = true }
 
 async function handleDelete() {
   deleteLoading.value = true
+  const id = deletingScene.value.sceneId
   try {
-    await scenesApi.delete(deletingScene.value.sceneId)
+    await scenesApi.delete(id)
+    // Remove locally so the UI updates immediately, without relying on a refetch.
+    scenes.value = scenes.value.filter(s => s.sceneId !== id)
     toast.success('Scene deleted')
-    showDelete.value = false; deletingScene.value = null; fetchScenes()
+    showDelete.value = false; deletingScene.value = null
   } catch { toast.error('Failed to delete') }
   finally { deleteLoading.value = false }
 }
 
-onMounted(fetchScenes)
+onMounted(() => { fetchScenes(); fetchCharacters() })
 </script>
 
 <style scoped>
@@ -157,4 +201,11 @@ onMounted(fetchScenes)
 .scene-images { display:flex;gap:8px;flex-wrap:wrap; }
 .scene-img { height:80px;border-radius:var(--radius);object-fit:cover;border:1px solid var(--border); }
 .scene-placeholder { display:flex;align-items:center;gap:8px;padding:16px;background:var(--bg-3);border-radius:var(--radius);border:1px dashed var(--border); }
+.char-picker { margin-top:8px;max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-3); }
+.char-option { display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border); }
+.char-option:last-child { border-bottom:none; }
+.char-option:hover { background:var(--bg-2); }
+.char-option-name { color:var(--text-2); }
+.char-option-book { margin-left:auto;font-size:0.78rem;color:var(--text-3);font-style:italic; }
+.char-picker-empty { margin-top:8px;padding:16px;text-align:center;color:var(--text-3);font-size:0.85rem;border:1px dashed var(--border);border-radius:var(--radius); }
 </style>

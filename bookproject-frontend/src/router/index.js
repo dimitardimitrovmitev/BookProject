@@ -14,6 +14,7 @@ const routes = [
   { path: '/users', component: () => import('@/views/UsersView.vue'), meta: { auth: true } },
   { path: '/users/:id', component: () => import('@/views/UserProfileView.vue'), meta: { auth: true } },
   { path: '/profile', component: () => import('@/views/ProfileView.vue'), meta: { auth: true } },
+  { path: '/:pathMatch(.*)*', component: () => import('@/views/NotFoundView.vue') },
 ]
 
 const router = createRouter({

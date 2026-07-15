@@ -13,8 +13,8 @@ Runs at http://localhost:5173
 
 ## API Base URL
 
-Edit `src/api/client.js` → `baseURL` to match your backend port.
-Default assumes `http://localhost:5175`.
+The backend URL is read from `VITE_API_URL`. Copy `.env.example` to `.env`
+to override it; if unset, it falls back to `http://localhost:5229`.
 
 ## Project Structure
 
@@ -26,8 +26,7 @@ src/
 │   ├── common/    # Sidebar, Pagination, StarRating, StarInput, Modals
 │   ├── books/     # BookCard, BookFormModal
 │   ├── characters/# CharacterCard, CharacterFormModal
-│   ├── reviews/   # BookReviewModal, CharacterReviewModal
-│   └── scenes/
+│   └── reviews/   # BookReviewModal, CharacterReviewModal
 ├── composables/   # useToast
 ├── router/        # Vue Router with auth guards
 ├── stores/        # Pinia auth store (JWT decode)

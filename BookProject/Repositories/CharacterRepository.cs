@@ -102,7 +102,11 @@ namespace BookProject.Repositories
 
         public async Task<Character?> GetCharacterByIdAsync(int id)
         {
-            return await _context.Characters.FindAsync(id);
+            // Include the Book so the read DTO can populate BookTitle,
+            // matching the list endpoints. FindAsync would not load it.
+            return await _context.Characters
+                .Include(c => c.Book)
+                .FirstOrDefaultAsync(c => c.CharacterId == id);
         }
 
         public async Task<Character> AddCharacterAsync(Character character)

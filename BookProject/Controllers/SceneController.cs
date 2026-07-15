@@ -20,8 +20,14 @@ namespace BookProject.Controllers
             _sceneRepo = sceneRepo;
         }
 
-        private int GetCurrentUserId() =>
-            int.Parse(User.FindFirstValue("userId")!);
+        private int GetCurrentUserId()
+        {
+            // Return 401 (via middleware) instead of crashing with a 500
+            // when the token has no valid userId claim.
+            if (!int.TryParse(User.FindFirstValue("userId"), out var userId))
+                throw new UnauthorizedAccessException("Invalid or missing user identity.");
+            return userId;
+        }
 
         [HttpGet]
         public async Task<IActionResult> GetAllScenes([FromQuery] SceneQueryObject query)
@@ -92,7 +98,7 @@ namespace BookProject.Controllers
         {
             var scenes = await _sceneRepo.GetScenesByUserIdAsync(GetCurrentUserId());
             if (scenes == null || scenes.Count == 0)
-                return NotFound("No scenes found.");
+                return Ok(Array.Empty<object>());
             return Ok(scenes.Select(s => s.ToReadDTO()));
         }
     }

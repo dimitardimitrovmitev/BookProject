@@ -20,8 +20,14 @@ namespace BookProject.Controllers
             _userBookRepo = userBookRepo;
         }
 
-        private int GetCurrentUserId() =>
-            int.Parse(User.FindFirstValue("userId")!);
+        private int GetCurrentUserId()
+        {
+            // Return 401 (via middleware) instead of crashing with a 500
+            // when the token has no valid userId claim.
+            if (!int.TryParse(User.FindFirstValue("userId"), out var userId))
+                throw new UnauthorizedAccessException("Invalid or missing user identity.");
+            return userId;
+        }
 
         [HttpGet]
         [Authorize(Roles = "Admin")]

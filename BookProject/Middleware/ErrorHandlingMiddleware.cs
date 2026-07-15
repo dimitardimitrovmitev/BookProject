@@ -36,7 +36,7 @@ namespace BookProject.Middleware
             var (statusCode, message) = ex switch
             {
                 ArgumentException => (HttpStatusCode.BadRequest, ex.Message),
-                UnauthorizedAccessException => (HttpStatusCode.Forbidden, ex.Message),
+                UnauthorizedAccessException => (HttpStatusCode.Unauthorized, ex.Message),
                 KeyNotFoundException => (HttpStatusCode.NotFound, ex.Message),
                 InvalidOperationException => (HttpStatusCode.Conflict, ex.Message),
                 _ => (HttpStatusCode.InternalServerError, "An unexpected error occurred.")
@@ -48,7 +48,7 @@ namespace BookProject.Middleware
             {
                 status = context.Response.StatusCode,
                 message,
-                // Only include detail in development
+                
                 detail = _env.IsDevelopment() ? ex.ToString() : null
             };
 
