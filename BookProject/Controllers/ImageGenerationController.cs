@@ -1,4 +1,5 @@
 ﻿using BookProject.Interfaces;
+using BookProject.Mappers;
 using BookProject.QueryObjects;
 using BookProject.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -45,7 +46,7 @@ namespace BookProject.Controllers
 
             return Ok(new
             {
-                items = result.Items,
+                items = result.Items.Select(g => g.ToReadDTO()),
                 result.TotalCount,
                 result.PageNumber,
                 result.PageSize,
@@ -53,7 +54,25 @@ namespace BookProject.Controllers
             });
         }
 
-        [HttpGet("{id}")]
+        // Public "explore" feed — all users' scene generations, filterable by
+        // character/book. Intended for the shared gallery, so it is NOT scoped
+        // to the current user (unlike the gallery endpoint above).
+        [HttpGet("explore")]
+        public async Task<IActionResult> Explore([FromQuery] ImageGenerationQueryObject query)
+        {
+            var result = await _imageRepo.GetAllGenerationsAsync(query);
+
+            return Ok(new
+            {
+                items = result.Items.Select(g => g.ToReadDTO()),
+                result.TotalCount,
+                result.PageNumber,
+                result.PageSize,
+                result.TotalPages
+            });
+        }
+
+        [HttpGet("{id:int}")]
         public async Task<IActionResult> GetGeneration([FromRoute] int id)
         {
             var generation = await _imageRepo.GetGenerationByIdAsync(id);
@@ -63,7 +82,7 @@ namespace BookProject.Controllers
             if (generation.UserId != GetCurrentUserId() && !User.IsInRole("Admin"))
                 return Forbid();
 
-            return Ok(generation);
+            return Ok(generation.ToReadDTO());
         }
 
         [HttpGet("user/{userId}")]
@@ -74,7 +93,7 @@ namespace BookProject.Controllers
                 return Forbid();
 
             var generations = await _imageRepo.GetGenerationsByUserAsync(userId);
-            return Ok(generations ?? new List<Models.ImageGeneration>());
+            return Ok((generations ?? new List<Models.ImageGeneration>()).Select(g => g.ToReadDTO()));
         }
 
         [HttpGet("scene/{sceneId}")]
@@ -89,7 +108,7 @@ namespace BookProject.Controllers
                 generations = generations.Where(g => g.UserId == currentUserId).ToList();
             }
 
-            return Ok(generations);
+            return Ok(generations.Select(g => g.ToReadDTO()));
         }
 
         [HttpPost("generate")]
@@ -120,7 +139,7 @@ namespace BookProject.Controllers
         public async Task<IActionResult> GetMyGenerations()
         {
             var generations = await _imageRepo.GetGenerationsByUserAsync(GetCurrentUserId());
-            return Ok(generations ?? new List<Models.ImageGeneration>());
+            return Ok((generations ?? new List<Models.ImageGeneration>()).Select(g => g.ToReadDTO()));
         }
     }
 }

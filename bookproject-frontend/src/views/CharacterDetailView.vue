@@ -24,6 +24,42 @@
       </div>
     </div>
 
+    <!-- Your portrait -->
+    <section class="card portrait-panel">
+      <div class="portrait-panel-preview">
+        <img
+          v-if="myPortrait"
+          :src="resolveMediaUrl(myPortrait.imageUrl)"
+          :alt="`Your portrait of ${character.name}`"
+          class="portrait-panel-img"
+        />
+        <div v-else class="portrait-panel-empty">
+          <span>🎨</span>
+          <span style="font-size:0.8rem;color:var(--text-3)">No portrait yet</span>
+        </div>
+      </div>
+      <div class="portrait-panel-controls">
+        <h3 style="font-family:var(--font-display);margin-bottom:6px">Your Portrait</h3>
+        <p class="text-muted" style="font-size:0.82rem;margin-bottom:10px">
+          Generate a front-facing portrait of {{ character.name }}. It's reused to keep their look consistent in your scenes.
+        </p>
+        <label class="form-label">Appearance</label>
+        <textarea
+          v-model="appearanceInput"
+          class="form-textarea"
+          :placeholder="character.description"
+          style="min-height:84px"
+        />
+        <span class="form-hint">Leave blank to use the character's default description.</span>
+        <div class="flex gap-2" style="margin-top:12px">
+          <button class="btn btn-primary" :disabled="portraitLoading" @click="generatePortrait">
+            {{ portraitLoading ? 'Generating…' : (myPortrait ? 'Regenerate' : 'Generate Portrait') }}
+          </button>
+          <button v-if="myPortrait" class="btn btn-ghost" :disabled="portraitLoading" @click="deletePortrait">Remove</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Reviews -->
     <section style="margin-top:48px">
       <div class="flex items-center justify-between mb-4">
@@ -54,7 +90,7 @@
             <div class="review-portrait">
               <img
                 v-if="r.aiImageUrl"
-                :src="r.aiImageUrl"
+                :src="resolveMediaUrl(r.aiImageUrl)"
                 :alt="`Portrait for ${character.name}`"
                 class="portrait-img"
               />
@@ -126,7 +162,7 @@
               <div class="expand-portrait-wrap">
                 <img
                   v-if="expandedReview.aiImageUrl"
-                  :src="expandedReview.aiImageUrl"
+                  :src="resolveMediaUrl(expandedReview.aiImageUrl)"
                   :alt="`Portrait for ${character.name}`"
                   class="expand-portrait-img"
                 />
@@ -183,8 +219,9 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { charactersApi, characterReviewsApi } from '@/api/index'
+import { charactersApi, characterReviewsApi, portraitsApi } from '@/api/index'
 import { booksApi } from '@/api/books'
+import { resolveMediaUrl } from '@/api/client'
 import { useToast } from '@/composables/useToast'
 import StarRating from '@/components/common/StarRating.vue'
 import CharacterReviewModal from '@/components/reviews/CharacterReviewModal.vue'
@@ -203,6 +240,11 @@ const reviewLoading   = ref(false)
 const showEdit        = ref(false)
 const editLoading     = ref(false)
 const expandedReview  = ref(null)
+
+// Portrait panel state
+const myPortrait      = ref(null)
+const appearanceInput = ref('')
+const portraitLoading = ref(false)
 
 const ratingFields = [
   { key: 'depthComplexity',          label: 'Depth' },
@@ -247,6 +289,42 @@ async function fetchAll() {
     const { data } = await booksApi.getAll({ pageSize: 200 })
     books.value = data.items
   } catch {}
+
+  fetchMyPortrait()
+}
+
+async function fetchMyPortrait() {
+  try {
+    const { data } = await portraitsApi.getMine(route.params.id)
+    myPortrait.value = data && data.imageUrl ? data : null
+  } catch { myPortrait.value = null }
+}
+
+async function generatePortrait() {
+  portraitLoading.value = true
+  try {
+    const { data } = await portraitsApi.generate({
+      characterId: character.value.characterId,
+      appearanceDescription: appearanceInput.value?.trim() || null,
+    })
+    myPortrait.value = data
+    toast.success('Portrait generated')
+    // Refresh reviews so the mirrored portrait shows on the user's review.
+    const r = await characterReviewsApi.getAll({ characterId: route.params.id, pageSize: 100 }).catch(() => ({ data: { items: [] } }))
+    reviews.value = r.data.items || []
+  } catch (e) {
+    const data = e.response?.data
+    const message = typeof data === 'string' ? data : data?.message || 'Failed to generate portrait. Is the image server running?'
+    toast.error(message)
+  } finally { portraitLoading.value = false }
+}
+
+async function deletePortrait() {
+  try {
+    await portraitsApi.remove(character.value.characterId)
+    myPortrait.value = null
+    toast.success('Portrait removed')
+  } catch { toast.error('Failed to remove portrait') }
 }
 
 function closeReview() { showReviewModal.value = false; editingReview.value = null }
@@ -301,6 +379,14 @@ onMounted(fetchAll)
 .char-hero { display:flex;gap:32px;margin-bottom:16px;align-items:flex-start; }
 .char-big-avatar { flex-shrink:0;width:80px;height:80px;border-radius:50%;background:var(--amber-dim);border:2px solid rgba(200,146,58,0.3);color:var(--amber-2);font-family:var(--font-display);font-weight:700;font-size:2rem;display:flex;align-items:center;justify-content:center; }
 .char-desc { color:var(--text-2);line-height:1.65;max-width:700px;margin-top:10px; }
+
+/* ── Portrait panel ── */
+.portrait-panel { margin-top:32px; display:flex; gap:20px; align-items:flex-start; }
+.portrait-panel-preview { flex-shrink:0; width:160px; height:240px; border-radius:var(--radius); overflow:hidden; border:1px solid var(--border-2); background:var(--bg-3); }
+.portrait-panel-img { width:100%; height:100%; object-fit:cover; display:block; }
+.portrait-panel-empty { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+.portrait-panel-controls { flex:1; min-width:0; }
+@media (max-width:560px) { .portrait-panel { flex-direction:column; } }
 
 /* ════════════════════════════════════════
    REVIEW CARD

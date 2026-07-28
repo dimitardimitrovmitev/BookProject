@@ -147,6 +147,9 @@ namespace BookProject.Repositories
             var generationLinks = _context.ImageGenerationCharacters.Where(igc => igc.CharacterId == id);
             _context.ImageGenerationCharacters.RemoveRange(generationLinks);
 
+            var portraits = _context.CharacterPortraits.Where(p => p.CharacterId == id);
+            _context.CharacterPortraits.RemoveRange(portraits);
+
             _context.Characters.Remove(character);
             await _context.SaveChangesAsync();
             return character;

@@ -118,6 +118,48 @@ namespace BookProject.Migrations
                     b.ToTable("Characters");
                 });
 
+            modelBuilder.Entity("BookProject.Models.CharacterPortrait", b =>
+                {
+                    b.Property<int>("CharacterPortraitId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CharacterPortraitId"));
+
+                    b.Property<string>("AppearanceDescription")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CharacterId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Prompt")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long?>("Seed")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("CharacterPortraitId");
+
+                    b.HasIndex("CharacterId");
+
+                    b.HasIndex("UserId", "CharacterId")
+                        .IsUnique();
+
+                    b.ToTable("CharacterPortraits");
+                });
+
             modelBuilder.Entity("BookProject.Models.CharacterReview", b =>
                 {
                     b.Property<int>("CharacterReviewId")
@@ -379,6 +421,25 @@ namespace BookProject.Migrations
                         .IsRequired();
 
                     b.Navigation("Book");
+                });
+
+            modelBuilder.Entity("BookProject.Models.CharacterPortrait", b =>
+                {
+                    b.HasOne("BookProject.Models.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("BookProject.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Character");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("BookProject.Models.CharacterReview", b =>

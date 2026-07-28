@@ -1,10 +1,19 @@
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
 
+// Backend origin — used both for API calls and to resolve generated image URLs.
+export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5229'
+
+// Generated images come back as relative paths like "/generated/xyz.png".
+// Resolve them against the backend origin; pass through absolute URLs unchanged.
+export function resolveMediaUrl(path) {
+  if (!path) return ''
+  if (/^https?:\/\//i.test(path)) return path
+  return `${API_BASE}${path.startsWith('/') ? '' : '/'}${path}`
+}
+
 const apiClient = axios.create({
-  // Reads VITE_API_URL from a .env file if present; otherwise falls back to
-  // the local backend so nothing needs to change for local development.
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5229',
+  baseURL: API_BASE,
   headers: { 'Content-Type': 'application/json' }
 })
 

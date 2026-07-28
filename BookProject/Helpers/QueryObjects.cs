@@ -68,6 +68,15 @@ namespace BookProject.QueryObjects
         public CharacterSortBy SortBy { get; set; } = CharacterSortBy.Name;
     }
 
+    public class CharacterPortraitQueryObject : QueryObject
+    {
+        public int? UserId { get; set; }
+        public int? CharacterId { get; set; }
+        public string? CharacterName { get; set; }
+        public int? BookId { get; set; }
+        public bool SortDescending { get; set; } = true; // newest first by default
+    }
+
     public class ImageGenerationQueryObject : QueryObject
     {
         private int _pageSize = 24;

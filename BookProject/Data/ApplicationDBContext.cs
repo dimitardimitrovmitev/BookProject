@@ -19,6 +19,7 @@ namespace BookProject.Data
         public DbSet<ImageGeneration> ImageGenerations { get; set; } = null!;
         public DbSet<Report> Reports { get; set; } = null!;
         public DbSet<ImageGenerationCharacter> ImageGenerationCharacters { get; set; } = null!;
+        public DbSet<CharacterPortrait> CharacterPortraits { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -108,6 +109,25 @@ namespace BookProject.Data
                 .HasOne(igc => igc.Character)
                 .WithMany(c => c.ImageGenerationCharacters)
                 .HasForeignKey(igc => igc.CharacterId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // CHARACTER PORTRAIT — one current portrait per user per character.
+            modelBuilder.Entity<CharacterPortrait>()
+                .HasIndex(cp => new { cp.UserId, cp.CharacterId })
+                .IsUnique();
+
+            modelBuilder.Entity<CharacterPortrait>()
+                .HasOne(cp => cp.User)
+                .WithMany()
+                .HasForeignKey(cp => cp.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // NoAction here (cleaned up in application code on character delete)
+            // to avoid SQL Server's multiple-cascade-path restriction.
+            modelBuilder.Entity<CharacterPortrait>()
+                .HasOne(cp => cp.Character)
+                .WithMany()
+                .HasForeignKey(cp => cp.CharacterId)
                 .OnDelete(DeleteBehavior.NoAction);
         }
     }

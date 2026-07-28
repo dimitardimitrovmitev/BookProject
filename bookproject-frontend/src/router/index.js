@@ -11,6 +11,7 @@ const routes = [
   { path: '/characters/:id', component: () => import('@/views/CharacterDetailView.vue'), meta: { auth: true } },
   { path: '/my-library', component: () => import('@/views/MyLibraryView.vue'), meta: { auth: true } },
   { path: '/scenes', component: () => import('@/views/ScenesView.vue'), meta: { auth: true } },
+  { path: '/explore', component: () => import('@/views/ExploreView.vue'), meta: { auth: true } },
   { path: '/users', component: () => import('@/views/UsersView.vue'), meta: { auth: true } },
   { path: '/users/:id', component: () => import('@/views/UserProfileView.vue'), meta: { auth: true } },
   { path: '/profile', component: () => import('@/views/ProfileView.vue'), meta: { auth: true } },

@@ -28,12 +28,15 @@
           <span class="text-muted" style="font-size:0.78rem">{{ formatDate(scene.createdAt) }}</span>
         </div>
         <div v-if="scene.imageUrls?.length" class="scene-images">
-          <img v-for="url in scene.imageUrls" :key="url" :src="url" alt="Scene" class="scene-img" />
+          <img v-for="url in scene.imageUrls" :key="url" :src="resolveMediaUrl(url)" alt="Scene" class="scene-img" />
         </div>
         <div v-else class="scene-placeholder">
           <span>🎨</span>
           <span style="font-size:0.82rem;color:var(--text-3)">No images yet</span>
         </div>
+        <button class="btn btn-secondary" style="width:100%;margin-top:4px" @click="openGenerate(scene)">
+          ✨ Generate Image
+        </button>
       </div>
     </div>
 
@@ -82,13 +85,52 @@
       </div>
     </Teleport>
 
+    <!-- Generate image modal -->
+    <Teleport to="body">
+      <div v-if="showGenerate" class="modal-overlay" @click.self="closeGenerate">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>Generate Scene Image</h3>
+            <button class="btn-icon" @click="closeGenerate">✕</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <p class="text-muted" style="font-size:0.85rem">
+              Describe the scene for <strong>{{ generatingScene?.title }}</strong>. Its
+              {{ generatingScene?.characterIds?.length || 0 }} character(s) are added
+              automatically using the look from your portraits.
+            </p>
+            <div class="form-group">
+              <label class="form-label">Describe your scene</label>
+              <textarea
+                v-model="sceneDescription"
+                class="form-textarea"
+                placeholder="e.g. Gandalf and Frodo having a picnic in a green meadow at sunset"
+                style="min-height:110px"
+              />
+              <span v-if="generateError" class="form-error">{{ generateError }}</span>
+            </div>
+            <div v-if="lastGeneratedUrl" class="generated-preview">
+              <img :src="resolveMediaUrl(lastGeneratedUrl)" alt="Generated scene" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" @click="closeGenerate">Close</button>
+            <button class="btn btn-primary" :disabled="generateLoading" @click="handleGenerate">
+              {{ generateLoading ? 'Generating…' : 'Generate' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
     <ConfirmModal :show="showDelete" title="Delete Scene" :message="`Delete '${deletingScene?.title}'?`" :loading="deleteLoading" @confirm="handleDelete" @cancel="showDelete=false" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { scenesApi, charactersApi } from '@/api/index'
+import { scenesApi, charactersApi, imageGenApi } from '@/api/index'
+import { resolveMediaUrl } from '@/api/client'
 import { useToast } from '@/composables/useToast'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 
@@ -110,6 +152,14 @@ const charactersLoading = ref(false)
 const characterSearch = ref('')
 const selectedCharacterIds = ref([])
 
+// Generate-image state
+const showGenerate = ref(false)
+const generatingScene = ref(null)
+const sceneDescription = ref('')
+const generateLoading = ref(false)
+const generateError = ref('')
+const lastGeneratedUrl = ref('')
+
 const filteredCharacters = computed(() => {
   const q = characterSearch.value.trim().toLowerCase()
   if (!q) return allCharacters.value
@@ -120,6 +170,40 @@ const filteredCharacters = computed(() => {
 })
 
 function formatDate(d) { return new Date(d).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) }
+
+function openGenerate(scene) {
+  generatingScene.value = scene
+  sceneDescription.value = ''
+  generateError.value = ''
+  lastGeneratedUrl.value = ''
+  showGenerate.value = true
+}
+
+function closeGenerate() {
+  showGenerate.value = false
+  generatingScene.value = null
+}
+
+async function handleGenerate() {
+  if (!sceneDescription.value?.trim()) { generateError.value = 'Please describe the scene'; return }
+  generateError.value = ''
+  generateLoading.value = true
+  try {
+    const { data } = await imageGenApi.generate({
+      sceneId: generatingScene.value.sceneId,
+      prompt: sceneDescription.value.trim(),
+      characterIds: generatingScene.value.characterIds || [],
+    })
+    lastGeneratedUrl.value = data.url
+    // Add the new image to the scene card immediately.
+    const scene = scenes.value.find(s => s.sceneId === generatingScene.value.sceneId)
+    if (scene) scene.imageUrls = [...(scene.imageUrls || []), data.url]
+    toast.success('Image generated')
+  } catch (e) {
+    const data = e.response?.data
+    generateError.value = typeof data === 'string' ? data : data?.message || 'Failed to generate. Is the image server running?'
+  } finally { generateLoading.value = false }
+}
 
 async function fetchScenes() {
   loading.value = true
@@ -208,4 +292,5 @@ onMounted(() => { fetchScenes(); fetchCharacters() })
 .char-option-name { color:var(--text-2); }
 .char-option-book { margin-left:auto;font-size:0.78rem;color:var(--text-3);font-style:italic; }
 .char-picker-empty { margin-top:8px;padding:16px;text-align:center;color:var(--text-3);font-size:0.85rem;border:1px dashed var(--border);border-radius:var(--radius); }
+.generated-preview img { width:100%; border-radius:var(--radius); border:1px solid var(--border); display:block; }
 </style>

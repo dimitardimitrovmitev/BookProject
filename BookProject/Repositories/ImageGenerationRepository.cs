@@ -19,14 +19,38 @@ namespace BookProject.Repositories
 
         public async Task<ImageGeneration> GenerateAndSaveAsync(int userId, int sceneId, string prompt, string outputFolder, ImageGenerationService imageService, List<int>? characterIds = null)
         {
-            var imageUrl = await imageService.GenerateImageAsync(prompt, outputFolder);
+            // Build per-character appearance text for descriptive consistency:
+            // use the user's saved portrait appearance, falling back to the
+            // character's default description. Each is tagged with the name.
+            var appearances = new List<string>();
+            if (characterIds != null && characterIds.Any())
+            {
+                var portraits = await _context.CharacterPortraits
+                    .Where(p => p.UserId == userId && characterIds.Contains(p.CharacterId))
+                    .ToDictionaryAsync(p => p.CharacterId, p => p.AppearanceDescription);
+
+                var characters = await _context.Characters
+                    .Where(c => characterIds.Contains(c.CharacterId))
+                    .ToListAsync();
+
+                foreach (var c in characters)
+                {
+                    var appearance = portraits.TryGetValue(c.CharacterId, out var a) && !string.IsNullOrWhiteSpace(a)
+                        ? a
+                        : c.Description;
+                    if (!string.IsNullOrWhiteSpace(appearance))
+                        appearances.Add($"{c.Name}: {appearance}");
+                }
+            }
+
+            var result = await imageService.GenerateSceneAsync(prompt, appearances, outputFolder);
 
             var imageRecord = new ImageGeneration
             {
                 UserId = userId,
                 SceneId = sceneId,
-                Prompt = prompt,
-                ImageUrl = imageUrl,
+                Prompt = result.Prompt,
+                ImageUrl = result.ImageUrl,
                 GeneratedAt = DateTime.UtcNow
             };
 

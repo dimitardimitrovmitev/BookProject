@@ -43,3 +43,18 @@ export const scenesApi = {
   update: (id, data) => client.put(`/scene/${id}`, data),
   delete: (id) => client.delete(`/scene/${id}`),
 }
+
+export const portraitsApi = {
+  generate: (data) => client.post('/portrait/generate', data),
+  getMine: (characterId) => client.get(`/portrait/character/${characterId}/my`),
+  gallery: (params) => client.get('/portrait', { params }),
+  getById: (id) => client.get(`/portrait/${id}`),
+  remove: (characterId) => client.delete(`/portrait/character/${characterId}`),
+}
+
+export const imageGenApi = {
+  generate: (data) => client.post('/imagegeneration/generate', data),
+  gallery: (params) => client.get('/imagegeneration', { params }),
+  explore: (params) => client.get('/imagegeneration/explore', { params }),
+  getByScene: (sceneId) => client.get(`/imagegeneration/scene/${sceneId}`),
+}

@@ -4,6 +4,24 @@ namespace BookProject.DTOs
 {
     public class ImageGenerationDTOs
     {
+        public class ImageGenerationCharacterDTO
+        {
+            public int CharacterId { get; set; }
+            public string? Name { get; set; }
+            public string? BookTitle { get; set; }
+        }
+
+        public class ImageGenerationReadDTO
+        {
+            public int ImageGenerationId { get; set; }
+            public int UserId { get; set; }
+            public int SceneId { get; set; }
+            public string ImageUrl { get; set; } = null!;
+            public string Prompt { get; set; } = null!;
+            public DateTime GeneratedAt { get; set; }
+            public List<ImageGenerationCharacterDTO> Characters { get; set; } = new();
+        }
+
         public class GenerateRequestDto
         {
             [Range(1, int.MaxValue, ErrorMessage = "A valid SceneId is required.")]
