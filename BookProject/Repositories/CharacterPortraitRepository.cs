@@ -24,7 +24,11 @@ namespace BookProject.Repositories
             string outputFolder,
             ImageGenerationService imageService)
         {
-            var character = await _context.Characters.FirstOrDefaultAsync(c => c.CharacterId == characterId)
+            // Load the Book too — its title is part of the portrait prompt
+            // ("{Character} from {Book}, ...").
+            var character = await _context.Characters
+                .Include(c => c.Book)
+                .FirstOrDefaultAsync(c => c.CharacterId == characterId)
                 ?? throw new ArgumentException("Character not found.");
 
             // Use the provided appearance, or fall back to the character's default description.
@@ -32,7 +36,8 @@ namespace BookProject.Repositories
                 ? character.Description
                 : appearanceDescription.Trim();
 
-            var result = await imageService.GeneratePortraitAsync(character.Name, appearance, outputFolder);
+            var result = await imageService.GeneratePortraitAsync(
+                character.Name, character.Book?.Title, appearance, outputFolder);
 
             // Upsert: one portrait per (user, character).
             var portrait = await _context.CharacterPortraits
