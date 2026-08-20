@@ -80,6 +80,7 @@ builder.Services.AddScoped<ICharacterReviewRepository, CharacterReviewRepository
 builder.Services.AddScoped<IBookReviewRepository, BookReviewRepository>();
 builder.Services.AddScoped<IUserBookRepository, UserBookRepository>();
 builder.Services.AddScoped<ICharacterPortraitRepository, CharacterPortraitRepository>();
+builder.Services.AddScoped<IGenreRepository, GenreRepository>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddHttpClient<ImageGenerationService>();
 

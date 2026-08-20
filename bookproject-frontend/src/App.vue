@@ -2,7 +2,7 @@
   <div>
     <template v-if="showLayout">
       <div class="layout">
-        <AppSidebar />
+        <AppMasthead />
         <main class="main-content">
           <RouterView />
         </main>
@@ -18,7 +18,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import AppSidebar from '@/components/common/AppSidebar.vue'
+import AppMasthead from '@/components/common/AppMasthead.vue'
 import ToastContainer from '@/components/common/ToastContainer.vue'
 
 const route = useRoute()

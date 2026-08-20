@@ -48,8 +48,8 @@ namespace BookProject.Controllers
         public async Task<IActionResult> CreateBook([FromBody] BookCreateDTO bookDto)
         {
             var bookModel = bookDto.ToBookFromCreateDTO();
-            await _bookRepo.AddBookAsync(bookModel);
-            return CreatedAtAction(nameof(GetBookById), new { id = bookModel.Id }, bookModel.ToReadDTO());
+            var created = await _bookRepo.AddBookAsync(bookModel);
+            return CreatedAtAction(nameof(GetBookById), new { id = created.Id }, created.ToReadDTO());
         }
 
         [HttpPut("{id}")]

@@ -56,6 +56,21 @@ namespace BookProject.Migrations
                     b.ToTable("Books");
                 });
 
+            modelBuilder.Entity("BookProject.Models.BookGenre", b =>
+                {
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GenreId")
+                        .HasColumnType("int");
+
+                    b.HasKey("BookId", "GenreId");
+
+                    b.HasIndex("GenreId");
+
+                    b.ToTable("BookGenres");
+                });
+
             modelBuilder.Entity("BookProject.Models.BookReview", b =>
                 {
                     b.Property<int>("BookReviewId")
@@ -210,6 +225,189 @@ namespace BookProject.Migrations
                         .IsUnique();
 
                     b.ToTable("CharacterReviews");
+                });
+
+            modelBuilder.Entity("BookProject.Models.Genre", b =>
+                {
+                    b.Property<int>("GenreId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("GenreId"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("GenreId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Genres");
+
+                    b.HasData(
+                        new
+                        {
+                            GenreId = 1,
+                            Name = "Fantasy"
+                        },
+                        new
+                        {
+                            GenreId = 2,
+                            Name = "Science Fiction"
+                        },
+                        new
+                        {
+                            GenreId = 3,
+                            Name = "Dystopian"
+                        },
+                        new
+                        {
+                            GenreId = 4,
+                            Name = "Adventure"
+                        },
+                        new
+                        {
+                            GenreId = 5,
+                            Name = "Mystery"
+                        },
+                        new
+                        {
+                            GenreId = 6,
+                            Name = "Thriller"
+                        },
+                        new
+                        {
+                            GenreId = 7,
+                            Name = "Horror"
+                        },
+                        new
+                        {
+                            GenreId = 8,
+                            Name = "Romance"
+                        },
+                        new
+                        {
+                            GenreId = 9,
+                            Name = "Historical Fiction"
+                        },
+                        new
+                        {
+                            GenreId = 10,
+                            Name = "Literary Fiction"
+                        },
+                        new
+                        {
+                            GenreId = 11,
+                            Name = "Contemporary"
+                        },
+                        new
+                        {
+                            GenreId = 12,
+                            Name = "Young Adult"
+                        },
+                        new
+                        {
+                            GenreId = 13,
+                            Name = "Children's"
+                        },
+                        new
+                        {
+                            GenreId = 14,
+                            Name = "Classics"
+                        },
+                        new
+                        {
+                            GenreId = 15,
+                            Name = "Crime"
+                        },
+                        new
+                        {
+                            GenreId = 16,
+                            Name = "Paranormal"
+                        },
+                        new
+                        {
+                            GenreId = 17,
+                            Name = "Magical Realism"
+                        },
+                        new
+                        {
+                            GenreId = 18,
+                            Name = "Graphic Novel"
+                        },
+                        new
+                        {
+                            GenreId = 19,
+                            Name = "Short Stories"
+                        },
+                        new
+                        {
+                            GenreId = 20,
+                            Name = "Poetry"
+                        },
+                        new
+                        {
+                            GenreId = 21,
+                            Name = "Biography"
+                        },
+                        new
+                        {
+                            GenreId = 22,
+                            Name = "Memoir"
+                        },
+                        new
+                        {
+                            GenreId = 23,
+                            Name = "History"
+                        },
+                        new
+                        {
+                            GenreId = 24,
+                            Name = "Philosophy"
+                        },
+                        new
+                        {
+                            GenreId = 25,
+                            Name = "Psychology"
+                        },
+                        new
+                        {
+                            GenreId = 26,
+                            Name = "Self-Help"
+                        },
+                        new
+                        {
+                            GenreId = 27,
+                            Name = "Science"
+                        },
+                        new
+                        {
+                            GenreId = 28,
+                            Name = "Business"
+                        },
+                        new
+                        {
+                            GenreId = 29,
+                            Name = "Travel"
+                        },
+                        new
+                        {
+                            GenreId = 30,
+                            Name = "True Crime"
+                        },
+                        new
+                        {
+                            GenreId = 31,
+                            Name = "Drama"
+                        },
+                        new
+                        {
+                            GenreId = 32,
+                            Name = "Western"
+                        });
                 });
 
             modelBuilder.Entity("BookProject.Models.ImageGeneration", b =>
@@ -393,6 +591,25 @@ namespace BookProject.Migrations
                     b.ToTable("UserBooks");
                 });
 
+            modelBuilder.Entity("BookProject.Models.BookGenre", b =>
+                {
+                    b.HasOne("BookProject.Models.Book", "Book")
+                        .WithMany("BookGenres")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BookProject.Models.Genre", "Genre")
+                        .WithMany("BookGenres")
+                        .HasForeignKey("GenreId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("Genre");
+                });
+
             modelBuilder.Entity("BookProject.Models.BookReview", b =>
                 {
                     b.HasOne("BookProject.Models.Book", "Book")
@@ -565,6 +782,8 @@ namespace BookProject.Migrations
 
             modelBuilder.Entity("BookProject.Models.Book", b =>
                 {
+                    b.Navigation("BookGenres");
+
                     b.Navigation("Characters");
 
                     b.Navigation("Reviews");
@@ -579,6 +798,11 @@ namespace BookProject.Migrations
                     b.Navigation("Reviews");
 
                     b.Navigation("SceneCharacters");
+                });
+
+            modelBuilder.Entity("BookProject.Models.Genre", b =>
+                {
+                    b.Navigation("BookGenres");
                 });
 
             modelBuilder.Entity("BookProject.Models.ImageGeneration", b =>

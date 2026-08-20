@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const routes = [
-  { path: '/', redirect: '/books' },
+  { path: '/', component: () => import('@/views/HomeView.vue'), meta: { auth: true } },
   { path: '/login', component: () => import('@/views/LoginView.vue'), meta: { guest: true } },
   { path: '/register', component: () => import('@/views/RegisterView.vue'), meta: { guest: true } },
   { path: '/books', component: () => import('@/views/BooksView.vue'), meta: { auth: true } },

@@ -22,7 +22,7 @@
 
         public ICollection<BookReview> Reviews { get; set; } = new List<BookReview>();
 
-
+        public ICollection<BookGenre> BookGenres { get; set; } = new List<BookGenre>();
 
     }
 }

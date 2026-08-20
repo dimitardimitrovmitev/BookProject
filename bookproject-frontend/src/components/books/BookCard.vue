@@ -1,35 +1,31 @@
 <template>
-  <div class="book-card-wrap" ref="wrapRef" @mouseenter="onEnter" @mouseleave="isHovered = false">
-    <RouterLink :to="`/books/${book.id}`" class="book-card">
-      <div class="book-cover">
-        <img v-if="coverUrl" :src="coverUrl" :alt="book.title" @error="imgError = true" />
-        <div v-else class="cover-placeholder">
-          <span class="cover-icon">📖</span>
-          <span class="cover-title">{{ book.title }}</span>
-        </div>
+  <RouterLink :to="`/books/${book.id}`" class="book-card">
+    <div class="book-cover">
+      <img v-if="coverUrl" :src="coverUrl" :alt="book.title" @error="imgError = true" />
+      <div v-else class="cover-placeholder">
+        <span class="cover-title">{{ book.title }}</span>
+        <span class="cover-author">{{ book.author }}</span>
       </div>
-    </RouterLink>
+      <span class="cover-spine" aria-hidden="true"></span>
+    </div>
 
-    <Teleport to="body">
-      <div
-        v-if="isHovered"
-        class="book-tooltip"
-        :style="tooltipStyle"
-      >
-        <h3 class="tt-title">{{ book.title }}</h3>
-        <p class="tt-author">by {{ book.author }}</p>
-        <div class="tt-meta">
-          <span class="badge badge-gray">{{ pubYear }}</span>
-          <span v-if="book.averageRating" class="tt-rating">
-            ★ {{ book.averageRating.toFixed(1) }}
-            <span class="tt-review-count">({{ book.reviewCount }})</span>
-          </span>
-          <span v-else class="tt-no-rating">No ratings yet</span>
-        </div>
-        <p class="tt-desc">{{ book.description || 'No description available.' }}</p>
+    <div class="book-caption">
+      <h3 class="bc-title">{{ book.title }}</h3>
+      <p class="bc-author">{{ book.author }}</p>
+      <div class="bc-meta">
+        <span>{{ pubYear }}</span>
+        <span class="bc-dot">·</span>
+        <span v-if="book.averageRating" class="bc-rating">★ {{ book.averageRating.toFixed(1) }}
+          <span class="bc-count">({{ book.reviewCount }})</span>
+        </span>
+        <span v-else class="bc-unrated">Unrated</span>
       </div>
-    </Teleport>
-  </div>
+      <div v-if="book.genres && book.genres.length" class="bc-genres">
+        <span v-for="g in book.genres.slice(0, 3)" :key="g.genreId" class="bc-genre">{{ g.name }}</span>
+        <span v-if="book.genres.length > 3" class="bc-genre bc-genre--more">+{{ book.genres.length - 3 }}</span>
+      </div>
+    </div>
+  </RouterLink>
 </template>
 
 <script setup>
@@ -37,39 +33,9 @@ import { computed, ref } from 'vue'
 
 const props = defineProps({ book: { type: Object, required: true } })
 const imgError = ref(false)
-const isHovered = ref(false)
-const wrapRef = ref(null)
-const tooltipStyle = ref({})
-
-const TOOLTIP_WIDTH = 220
-const GAP = 12
-
-function onEnter() {
-  // On mobile (touch-only), skip the tooltip entirely
-  if (window.matchMedia('(hover: none)').matches) return
-
-  const rect = wrapRef.value?.getBoundingClientRect()
-  if (!rect) return
-
-  const spaceRight = window.innerWidth - rect.right
-  const goLeft = spaceRight < TOOLTIP_WIDTH + GAP
-
-  tooltipStyle.value = {
-    position: 'fixed',
-    top: `${rect.top}px`,
-    height: `${rect.height}px`,
-    width: `${TOOLTIP_WIDTH}px`,
-    ...(goLeft
-      ? { right: `${window.innerWidth - rect.left + GAP}px`, left: 'auto' }
-      : { left: `${rect.right + GAP}px`, right: 'auto' }),
-    zIndex: 9999,
-  }
-
-  isHovered.value = true
-}
 
 const coverUrl = computed(() => {
-  if (imgError.value) return props.book.coverUrl || null
+  if (imgError.value) return null
   if (props.book.openLibraryId) return `https://covers.openlibrary.org/b/olid/${props.book.openLibraryId}-M.jpg`
   return props.book.coverUrl || null
 })
@@ -80,116 +46,60 @@ const pubYear = computed(() =>
 </script>
 
 <style scoped>
-.book-card-wrap {
-  position: relative;
-  width: 100%;
-}
-
-.book-card {
-  display: block;
-  text-decoration: none;
-  border-radius: var(--radius);
-  overflow: hidden;
-}
+.book-card { display: block; color: inherit; }
 
 .book-cover {
-  aspect-ratio: 2/3;
+  position: relative;
+  aspect-ratio: 2 / 3;
   background: var(--bg-3);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  /* square corners — a book cover is not a pill */
+  border-radius: 0;
+  border: 1px solid var(--border-2);
+  transition: border-color var(--transition);
+}
+.book-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* A faint printed spine line at the binding edge — a small, deliberate imperfection */
+.cover-spine {
+  position: absolute; top: 0; bottom: 0; left: 6px; width: 1px;
+  background: rgba(0,0,0,0.28);
+  box-shadow: 1px 0 0 rgba(255,255,255,0.04);
+  pointer-events: none;
 }
 
-.book-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s, filter 0.3s;
-  display: block;
-}
-
-.book-card-wrap:hover .book-cover img {
-  transform: scale(1.04);
-  filter: brightness(0.75);
-}
+.book-card:hover .book-cover { border-color: var(--amber); }
 
 .cover-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px;
-  text-align: center;
-  height: 100%;
-  justify-content: center;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 18px 14px; text-align: center; height: 100%;
+  align-items: center; justify-content: center;
 }
-.cover-icon { font-size: 2rem; opacity: 0.4; }
-.cover-title { font-family: var(--font-display); font-style: italic; color: var(--text-3); font-size: 0.8rem; }
-</style>
+.cover-title { font-family: var(--font-display); font-weight: 700; font-style: italic; color: var(--text-2); font-size: 0.95rem; line-height: 1.25; }
+.cover-author { font-family: var(--font-mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-3); }
 
-<style>
-/* Global — tooltip is teleported to body so scoped won't reach it */
-.book-tooltip {
-  pointer-events: none;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-2, 10px);
-  padding: 14px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow: hidden;
-  animation: tt-in 0.15s ease forwards;
+.book-caption { padding: 10px 0 0; }
+.bc-title {
+  font-family: var(--font-display); font-weight: 700; font-size: 0.98rem; line-height: 1.2;
+  color: var(--text); letter-spacing: -0.01em;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-
-@keyframes tt-in {
-  from { opacity: 0; transform: translateX(-6px); }
-  to   { opacity: 1; transform: translateX(0); }
+.book-card:hover .bc-title { text-decoration: underline; text-decoration-color: var(--amber); text-underline-offset: 3px; }
+.bc-author { font-family: var(--font-display); font-style: italic; font-size: 0.85rem; color: var(--text-2); margin-top: 2px; }
+.bc-meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.04em; color: var(--text-3); }
+.bc-dot { opacity: 0.5; }
+.bc-rating { color: var(--amber); }
+.bc-count { color: var(--text-3); }
+.bc-unrated { color: var(--text-3); }
+.bc-genres { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.bc-genre {
+  font-family: var(--font-mono); font-size: 0.58rem; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--text-3);
+  border: 1px solid var(--border-2); border-radius: 999px; padding: 2px 7px;
+  white-space: nowrap;
 }
-
-.book-tooltip .tt-title {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  color: var(--text);
-  line-height: 1.3;
-  flex-shrink: 0;
-}
-.book-tooltip .tt-author {
-  font-size: 0.8rem;
-  color: var(--amber);
-  font-style: italic;
-  flex-shrink: 0;
-}
-.book-tooltip .tt-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-}
-.book-tooltip .tt-rating {
-  font-size: 0.82rem;
-  color: var(--amber);
-  font-weight: 600;
-}
-.book-tooltip .tt-review-count {
-  font-weight: 400;
-  color: var(--text-3);
-}
-.book-tooltip .tt-no-rating {
-  font-size: 0.78rem;
-  color: var(--text-3);
-}
-.book-tooltip .tt-desc {
-  font-size: 0.8rem;
-  color: var(--text-3);
-  line-height: 1.5;
-  overflow: hidden;
-  flex: 1;
-  min-height: 0;
-}
+.bc-genre--more { color: var(--amber); border-color: var(--amber); }
 </style>

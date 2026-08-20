@@ -39,6 +39,23 @@
             <input v-model="form.coverUrl" class="form-input" placeholder="https://… (fallback if OpenLibrary has no cover)" />
             <span class="form-hint">Optional — used when OpenLibrary cover is unavailable</span>
           </div>
+          <div class="form-group">
+            <label class="form-label">Genres</label>
+            <div v-if="genres.length" class="genre-picker">
+              <button
+                v-for="g in genres"
+                :key="g.genreId"
+                type="button"
+                class="genre-chip"
+                :class="{ selected: form.genreIds.includes(g.genreId) }"
+                @click="toggleGenre(g.genreId)"
+              >
+                {{ g.name }}
+              </button>
+            </div>
+            <span v-else class="form-hint">No genres available.</span>
+            <span class="form-hint">Click to toggle. Selected: {{ form.genreIds.length }}</span>
+          </div>
         </div>
 
         <div class="modal-footer">
@@ -58,12 +75,19 @@ import { ref, watch } from 'vue'
 const props = defineProps({
   show:    { type: Boolean, default: false },
   book:    { type: Object, default: null },
+  genres:  { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'submit'])
 
-const form = ref({ title: '', author: '', description: '', openLibraryId: '', publishedDate: '', coverUrl: '' })
+const form = ref({ title: '', author: '', description: '', openLibraryId: '', publishedDate: '', coverUrl: '', genreIds: [] })
 const errors = ref({})
+
+function toggleGenre(id) {
+  const i = form.value.genreIds.indexOf(id)
+  if (i === -1) form.value.genreIds.push(id)
+  else form.value.genreIds.splice(i, 1)
+}
 
 watch(() => props.show, (v) => {
   if (v) {
@@ -76,9 +100,10 @@ watch(() => props.show, (v) => {
         openLibraryId: props.book.openLibraryId,
         publishedDate: props.book.publishedDate ? props.book.publishedDate.slice(0, 10) : '',
         coverUrl: props.book.coverUrl || '',
+        genreIds: (props.book.genres || []).map(g => g.genreId),
       }
     } else {
-      form.value = { title: '', author: '', description: '', openLibraryId: '', publishedDate: '', coverUrl: '' }
+      form.value = { title: '', author: '', description: '', openLibraryId: '', publishedDate: '', coverUrl: '', genreIds: [] }
     }
   }
 })
@@ -96,3 +121,17 @@ function submit() {
   emit('submit', { ...form.value })
 }
 </script>
+
+<style scoped>
+.genre-picker {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;
+  max-height: 168px; overflow-y: auto;
+}
+.genre-chip {
+  padding: 5px 12px; border: 1px solid var(--border-2); border-radius: 999px;
+  background: transparent; color: var(--text-2); cursor: pointer;
+  font-size: 0.8rem; transition: all var(--transition);
+}
+.genre-chip:hover { border-color: var(--amber); color: var(--amber); }
+.genre-chip.selected { background: var(--amber); border-color: var(--amber); color: #1a1a1a; font-weight: 600; }
+</style>

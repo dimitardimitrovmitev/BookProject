@@ -2,8 +2,9 @@
   <div>
     <div class="page-header">
       <div class="page-header-left">
+        <span class="kicker kicker--amber">The Collection</span>
         <h1>Books</h1>
-        <p>Explore the literary collection</p>
+        <p>Every title on the shelves, by hand and by heart.</p>
       </div>
       <div class="page-actions">
         <button v-if="authStore.isAdmin" class="btn btn-primary" @click="showForm = true">
@@ -27,11 +28,46 @@
         <option :value="false">Asc</option>
         <option :value="true">Desc</option>
       </select>
+      <button
+        class="btn btn-secondary genre-toggle"
+        :class="{ 'genre-toggle--active': selectedGenreIds.length }"
+        @click="showGenrePanel = !showGenrePanel"
+      >
+        Genres
+        <span v-if="selectedGenreIds.length" class="genre-count">{{ selectedGenreIds.length }}</span>
+        <span class="genre-caret">{{ showGenrePanel ? '▴' : '▾' }}</span>
+      </button>
+    </div>
+
+    <!-- Genre filter panel -->
+    <div v-if="showGenrePanel" class="genre-panel">
+      <div class="genre-panel-head">
+        <div class="match-mode">
+          <span class="match-label">Match</span>
+          <div class="segmented">
+            <button :class="{ active: matchAll }" @click="setMatch(true)">All</button>
+            <button :class="{ active: !matchAll }" @click="setMatch(false)">Any</button>
+          </div>
+          <span class="match-hint">{{ matchAll ? 'has every selected genre' : 'has any selected genre' }}</span>
+        </div>
+        <button v-if="selectedGenreIds.length" class="btn btn-ghost btn-sm" @click="clearGenres">Clear</button>
+      </div>
+      <div class="genre-chips">
+        <button
+          v-for="g in allGenres"
+          :key="g.genreId"
+          class="genre-chip"
+          :class="{ selected: selectedGenreIds.includes(g.genreId) }"
+          @click="toggleGenre(g.genreId)"
+        >
+          {{ g.name }}
+        </button>
+      </div>
     </div>
 
     <!-- Grid -->
     <div v-if="loading" class="grid-6" style="margin-top:24px">
-      <div v-for="i in 8" :key="i" class="skeleton" style="height:280px;border-radius:12px" />
+      <div v-for="i in 12" :key="i" class="skeleton" style="aspect-ratio:2/3;border-radius:0" />
     </div>
 
     <div v-else-if="books.length" class="grid-6" style="margin-top:24px">
@@ -58,6 +94,7 @@
     <BookFormModal
       :show="showForm"
       :book="editingBook"
+      :genres="allGenres"
       :loading="formLoading"
       @close="closeForm"
       @submit="handleSubmit"
@@ -74,9 +111,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { booksApi } from '@/api/books'
+import { genresApi } from '@/api/genres'
 import { useToast } from '@/composables/useToast'
 import BookCard from '@/components/books/BookCard.vue'
 import BookFormModal from '@/components/books/BookFormModal.vue'
@@ -84,6 +123,7 @@ import AppPagination from '@/components/common/AppPagination.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 
 const authStore = useAuthStore()
+const route = useRoute()
 const toast = useToast()
 
 const books = ref([])
@@ -94,6 +134,11 @@ const search = ref('')
 const sortBy = ref('title')
 const sortDesc = ref(false)
 let searchTimer = null
+
+const allGenres = ref([])
+const selectedGenreIds = ref([])
+const matchAll = ref(true)
+const showGenrePanel = ref(false)
 
 const showForm = ref(false)
 const editingBook = ref(null)
@@ -111,6 +156,8 @@ async function fetchBooks() {
       search: search.value || undefined,
       sortBy: sortBy.value,
       isDescending: sortDesc.value,
+      genreIds: selectedGenreIds.value.length ? selectedGenreIds.value : undefined,
+      genreMatchAll: matchAll.value,
     })
     books.value = data.items
     totalPages.value = data.totalPages
@@ -118,10 +165,57 @@ async function fetchBooks() {
   finally { loading.value = false }
 }
 
+async function fetchGenres() {
+  try {
+    const { data } = await genresApi.getAll()
+    allGenres.value = data
+  } catch { /* non-fatal: filter just stays empty */ }
+}
+
 function onSearch() {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => { page.value = 1; fetchBooks() }, 400)
 }
+
+function toggleGenre(id) {
+  const i = selectedGenreIds.value.indexOf(id)
+  if (i === -1) selectedGenreIds.value.push(id)
+  else selectedGenreIds.value.splice(i, 1)
+  page.value = 1
+  fetchBooks()
+}
+
+function setMatch(all) {
+  if (matchAll.value === all) return
+  matchAll.value = all
+  if (selectedGenreIds.value.length > 1) { page.value = 1; fetchBooks() }
+}
+
+function clearGenres() {
+  if (!selectedGenreIds.value.length) return
+  selectedGenreIds.value = []
+  page.value = 1
+  fetchBooks()
+}
+
+// Read ?genres=1,5 (or repeated ?genres=1&genres=5) into the filter.
+function readGenresFromQuery() {
+  const raw = route.query.genres
+  if (raw == null) return []
+  const parts = Array.isArray(raw) ? raw : String(raw).split(',')
+  return parts.map(v => parseInt(v)).filter(n => Number.isInteger(n))
+}
+
+// Keep the filter in sync when arriving with a ?genres query (e.g. from a book
+// page). Only refetch when it actually changes.
+watch(() => route.query.genres, () => {
+  const ids = readGenresFromQuery()
+  if (JSON.stringify(ids) === JSON.stringify(selectedGenreIds.value)) return
+  selectedGenreIds.value = ids
+  if (ids.length) showGenrePanel.value = true
+  page.value = 1
+  fetchBooks()
+})
 
 function editBook(book) { editingBook.value = book; showForm.value = true }
 function closeForm() { showForm.value = false; editingBook.value = null }
@@ -152,7 +246,12 @@ async function handleDelete() {
   finally { deleteLoading.value = false }
 }
 
-onMounted(fetchBooks)
+onMounted(() => {
+  const ids = readGenresFromQuery()
+  if (ids.length) { selectedGenreIds.value = ids; showGenrePanel.value = true }
+  fetchGenres()
+  fetchBooks()
+})
 </script>
 
 <style scoped>
@@ -162,4 +261,45 @@ onMounted(fetchBooks)
   display: flex; gap: 4px; opacity: 0; transition: opacity var(--transition);
 }
 div:hover > .admin-actions { opacity: 1; }
+
+/* Genre filter */
+.genre-toggle { display: inline-flex; align-items: center; gap: 8px; }
+.genre-toggle--active { border-color: var(--amber); color: var(--amber); }
+.genre-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--amber); color: #1a1a1a; font-size: 0.7rem; font-weight: 700;
+}
+.genre-caret { font-size: 0.7rem; opacity: 0.7; }
+
+.genre-panel {
+  margin-top: 14px; padding: 16px; border: 1px solid var(--border-2);
+  border-radius: var(--radius-2, 6px); background: var(--bg-2, var(--bg-3));
+}
+.genre-panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.match-mode { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.match-label {
+  font-family: var(--font-mono); font-size: 0.66rem; text-transform: uppercase;
+  letter-spacing: 0.14em; color: var(--text-3);
+}
+.match-hint { font-size: 0.78rem; color: var(--text-3); font-style: italic; }
+.segmented { display: inline-flex; border: 1px solid var(--border-2); border-radius: 999px; overflow: hidden; }
+.segmented button {
+  padding: 4px 14px; background: transparent; border: none; cursor: pointer;
+  color: var(--text-2); font-size: 0.8rem; font-family: var(--font-mono);
+  transition: background var(--transition), color var(--transition);
+}
+.segmented button.active { background: var(--amber); color: #1a1a1a; font-weight: 700; }
+
+.genre-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.genre-chip {
+  padding: 5px 12px; border: 1px solid var(--border-2); border-radius: 999px;
+  background: transparent; color: var(--text-2); cursor: pointer;
+  font-size: 0.8rem; transition: all var(--transition);
+}
+.genre-chip:hover { border-color: var(--amber); color: var(--amber); }
+.genre-chip.selected { background: var(--amber); border-color: var(--amber); color: #1a1a1a; font-weight: 600; }
 </style>

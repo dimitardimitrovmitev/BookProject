@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using static BookProject.DTOs.GenreDTOs;
 
 namespace BookProject.DTOs
 {
@@ -26,6 +27,9 @@ namespace BookProject.DTOs
 
             public string? CoverUrl { get; set; }
 
+            // IDs of the genres to attach to the book.
+            public List<int>? GenreIds { get; set; }
+
         }
 
         public class BookReadDTO
@@ -39,6 +43,7 @@ namespace BookProject.DTOs
             public string? CoverUrl { get; set; } = null!;
             public float? AverageRating { get; set; }
             public int ReviewCount { get; set; }
+            public List<GenreReadDTO> Genres { get; set; } = new();
         }
 
         public class BookOpenLibraryDTO
@@ -67,6 +72,10 @@ namespace BookProject.DTOs
             public string? OpenLibraryId { get; set; }
 
             public string? CoverUrl { get; set; }
+
+            // IDs of the genres the book should have after the update.
+            // When null the book's genres are left unchanged.
+            public List<int>? GenreIds { get; set; }
         }
     }
 }

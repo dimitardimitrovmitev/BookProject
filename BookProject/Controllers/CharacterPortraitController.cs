@@ -52,7 +52,7 @@ namespace BookProject.Controllers
             return Ok(portrait.ToReadDTO());
         }
 
-        // The current user's portrait for a character (204 if none yet).
+        
         [HttpGet("character/{characterId}/my")]
         public async Task<IActionResult> GetMyPortrait([FromRoute] int characterId)
         {
@@ -83,7 +83,7 @@ namespace BookProject.Controllers
             return Ok(portrait.ToReadDTO());
         }
 
-        // Delete the current user's portrait for a character.
+
         [HttpDelete("character/{characterId}")]
         public async Task<IActionResult> Delete([FromRoute] int characterId)
         {

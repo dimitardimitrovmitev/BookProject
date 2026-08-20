@@ -15,6 +15,15 @@
           <span class="badge badge-gray">{{ pubYear }}</span>
           <span class="badge badge-blue">{{ book.openLibraryId }}</span>
         </div>
+        <div v-if="book.genres && book.genres.length" class="hero-genres">
+          <RouterLink
+            v-for="g in book.genres"
+            :key="g.genreId"
+            :to="{ path: '/books', query: { genres: String(g.genreId) } }"
+            class="detail-genre"
+            :title="`Browse ${g.name} books`"
+          >{{ g.name }}</RouterLink>
+        </div>
         <div class="hero-actions">
           <button v-if="!inLibrary" class="btn btn-primary" :disabled="libraryLoading" @click="addToLibrary">
             + Add to Library
@@ -85,7 +94,7 @@
 
     <!-- Modals -->
     <BookReviewModal :show="showReviewModal" :review="editingReview" :pending-rating="pendingRating" :loading="reviewLoading" @close="closeReview" @submit="submitReview" />
-    <BookFormModal :show="showEdit" :book="book" :loading="editLoading" @close="showEdit=false" @submit="handleEdit" />
+    <BookFormModal :show="showEdit" :book="book" :genres="allGenres" :loading="editLoading" @close="showEdit=false" @submit="handleEdit" />
 
   </div>
 
@@ -106,6 +115,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { booksApi } from '@/api/books'
+import { genresApi } from '@/api/genres'
 import { bookReviewsApi, charactersApi, userBooksApi } from '@/api/index'
 import { useToast } from '@/composables/useToast'
 import StarRating from '@/components/common/StarRating.vue'
@@ -133,6 +143,7 @@ const pendingRating = ref(0)
 const reviewLoading = ref(false)
 const showEdit = ref(false)
 const editLoading = ref(false)
+const allGenres = ref([])
 
 const userReview = computed(() => reviews.value.find(r => r.userId === authStore.userId) || null)
 const currentRating = computed({
@@ -247,7 +258,14 @@ async function handleEdit(formData) {
   finally { editLoading.value = false }
 }
 
-onMounted(fetchAll)
+async function fetchGenres() {
+  try {
+    const { data } = await genresApi.getAll()
+    allGenres.value = data
+  } catch { /* non-fatal */ }
+}
+
+onMounted(() => { fetchAll(); fetchGenres() })
 </script>
 
 <style scoped>
@@ -259,7 +277,15 @@ onMounted(fetchAll)
 .back-link:hover { color: var(--amber); }
 .hero-author { color: var(--text-2); font-style: italic; font-size: 1.05rem; margin: 8px 0; }
 .hero-desc { color: var(--text-2); max-width: 600px; line-height: 1.6; margin: 12px 0; }
-.hero-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.hero-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.hero-genres { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.detail-genre {
+  font-family: var(--font-mono); font-size: 0.66rem; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--amber);
+  border: 1px solid var(--amber); border-radius: 999px; padding: 3px 10px;
+  text-decoration: none; cursor: pointer; transition: background var(--transition), color var(--transition);
+}
+.detail-genre:hover { background: var(--amber); color: #1a1a1a; }
 .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .library-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .detail-section { margin-bottom: 48px; }

@@ -16,7 +16,11 @@ namespace BookProject.Mappers
                 Description = book.Description,
                 PublishedDate = book.PublishedDate,
                 OpenLibraryId = book.OpenLibraryId,
-                CoverUrl = book.CoverUrl
+                CoverUrl = book.CoverUrl,
+                BookGenres = (book.GenreIds ?? new List<int>())
+                    .Distinct()
+                    .Select(genreId => new BookGenre { GenreId = genreId })
+                    .ToList()
             };
         }
 
@@ -34,7 +38,12 @@ namespace BookProject.Mappers
                 ReviewCount = book.Reviews.Count,
                 AverageRating = book.Reviews.Count > 0
                     ? (float)book.Reviews.Average(r => r.Rating)
-                    : null
+                    : null,
+                Genres = book.BookGenres
+                    .Where(bg => bg.Genre != null)
+                    .Select(bg => bg.Genre.ToReadDTO())
+                    .OrderBy(g => g.Name)
+                    .ToList()
             };
         }
 
