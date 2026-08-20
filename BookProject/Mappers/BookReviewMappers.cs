@@ -12,6 +12,7 @@ namespace BookProject.Mappers
                 BookReviewId = review.BookReviewId,
                 BookId = review.BookId,
                 UserId = review.UserId,
+                Username = review.User?.Username,
                 ReviewText = review.ReviewText,
                 Rating = review.Rating,
                 CreatedAt = review.CreatedAt

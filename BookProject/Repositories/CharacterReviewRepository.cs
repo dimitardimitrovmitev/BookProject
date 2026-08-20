@@ -19,7 +19,7 @@ namespace BookProject.Repositories
 
         public async Task<PagedResult<CharacterReview>> GetAllReviewsAsync(CharacterReviewQueryObject query)
         {
-            var reviews = _context.CharacterReviews.Include(r => r.Character).AsQueryable();
+            var reviews = _context.CharacterReviews.Include(r => r.Character).Include(r => r.User).AsQueryable();
 
             if (query.CharacterId.HasValue)
                 reviews = reviews.Where(r => r.CharacterId == query.CharacterId.Value);

@@ -9,6 +9,7 @@ namespace BookProject.DTOs
             public int CharacterReviewId { get; set; }
             public int CharacterId { get; set; }
             public int UserId { get; set; }
+            public string? Username { get; set; }
             public string ReviewText { get; set; } = null!;
 
             public float DepthComplexity { get; set; }

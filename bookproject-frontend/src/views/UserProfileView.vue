@@ -92,7 +92,7 @@
             <StarRating :value="r.rating" :show-value="true" />
           </div>
           <p style="color:var(--text);margin-top:8px">{{ r.reviewText }}</p>
-          <span class="text-muted" style="font-size:0.78rem;margin-top:6px;display:block">{{ formatDate(r.createdAt) }}</span>
+          <span class="text-muted" style="font-size:0.78rem;margin-top:6px;display:block">by {{ r.username || user?.username }} · {{ formatDate(r.createdAt) }}</span>
         </div>
       </div>
       <div v-else class="empty-state" style="padding:40px 0">
@@ -121,7 +121,7 @@
             </div>
           </div>
           <p style="color:var(--text);margin-top:10px">{{ r.reviewText }}</p>
-          <span class="text-muted" style="font-size:0.78rem;margin-top:6px;display:block">{{ formatDate(r.createdAt) }}</span>
+          <span class="text-muted" style="font-size:0.78rem;margin-top:6px;display:block">by {{ r.username || user?.username }} · {{ formatDate(r.createdAt) }}</span>
         </div>
       </div>
       <div v-else class="empty-state" style="padding:40px 0">

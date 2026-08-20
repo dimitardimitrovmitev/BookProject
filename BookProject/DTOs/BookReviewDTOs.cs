@@ -9,6 +9,7 @@ namespace BookProject.DTOs
             public int BookReviewId { get; set; }
             public int BookId { get; set; }
             public int UserId { get; set; }
+            public string? Username { get; set; }
             public string? ReviewText { get; set; }
             public int Rating { get; set; }
             public DateTime CreatedAt { get; set; }

@@ -19,7 +19,7 @@ namespace BookProject.Repositories
 
         public async Task<PagedResult<BookReview>> GetAllReviewsAsync(BookReviewQueryObject query)
         {
-            var reviews = _context.BookReviews.Include(r => r.Book).AsQueryable();
+            var reviews = _context.BookReviews.Include(r => r.Book).Include(r => r.User).AsQueryable();
 
             if (query.BookId.HasValue)
                 reviews = reviews.Where(r => r.BookId == query.BookId.Value);
@@ -63,6 +63,7 @@ namespace BookProject.Repositories
         public async Task<List<BookReview>> GetReviewsByBookIdAsync(int bookId)
         {
             return await _context.BookReviews
+                .Include(r => r.User)
                 .Where(r => r.BookId == bookId)
                 .ToListAsync();
         }

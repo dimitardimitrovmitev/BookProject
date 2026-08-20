@@ -72,9 +72,11 @@
 
       <div v-if="reviews.length" style="display:flex;flex-direction:column;gap:12px">
         <div
-          v-for="r in reviews"
+          v-for="r in sortedReviews"
           :key="r.characterReviewId"
+          :id="r.userId === authStore.userId ? 'my-review' : null"
           class="card review-card"
+          :class="{ 'is-mine': r.userId === authStore.userId }"
           @click="openExpanded(r)"
         >
           <!-- Top-right action buttons (owner only) -->
@@ -127,6 +129,10 @@
                 <div class="text-fade-edge"></div>
               </div>
               <div class="review-footer">
+                <RouterLink :to="`/users/${r.userId}`" class="cr-reviewer" @click.stop>
+                  {{ r.username || 'Unknown reader' }}
+                  <span v-if="r.userId === authStore.userId" class="you-tag">You</span>
+                </RouterLink>
                 <span class="text-muted" style="font-size:0.75rem">{{ formatDate(r.createdAt) }}</span>
               </div>
             </div>
@@ -201,6 +207,10 @@
             <div class="expand-bottom">
               <p class="expand-text">{{ expandedReview.reviewText }}</p>
               <div class="expand-meta">
+                <RouterLink :to="`/users/${expandedReview.userId}`" class="cr-reviewer">
+                  {{ expandedReview.username || 'Unknown reader' }}
+                  <span v-if="expandedReview.userId === authStore.userId" class="you-tag">You</span>
+                </RouterLink>
                 <span class="text-muted" style="font-size:0.78rem">{{ formatDate(expandedReview.createdAt) }}</span>
               </div>
             </div>
@@ -216,7 +226,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { charactersApi, characterReviewsApi, portraitsApi } from '@/api/index'
@@ -263,6 +273,22 @@ const userHasReviewed = computed(() =>
   reviews.value.some(r => r.userId === authStore.userId)
 )
 
+// The current user's own review always sits at the top of the list.
+const sortedReviews = computed(() => {
+  const mine = reviews.value.filter(r => r.userId === authStore.userId)
+  const others = reviews.value.filter(r => r.userId !== authStore.userId)
+  return [...mine, ...others]
+})
+
+// When arriving via a "#my-review" link (e.g. from My Library), centre the
+// user's review in the viewport once it has rendered.
+async function scrollToMyReview() {
+  if (route.hash !== '#my-review') return
+  await nextTick()
+  const el = document.getElementById('my-review')
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
 function formatDate(d) {
   return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 }
@@ -284,6 +310,8 @@ async function fetchAll() {
     character.value = c.data
     reviews.value   = r.data.items || []
   } catch { toast.error('Failed to load character') }
+
+  scrollToMyReview()
 
   try {
     const { data } = await booksApi.getAll({ pageSize: 200 })
@@ -403,6 +431,7 @@ onMounted(fetchAll)
   border-color: var(--amber);
   box-shadow: 0 0 0 1px var(--amber-dim);
 }
+.review-card.is-mine { border-color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); }
 
 /* Action buttons — absolute top-right */
 .review-actions {
@@ -677,7 +706,19 @@ onMounted(fetchAll)
   white-space: pre-wrap;
   word-break: break-word;
 }
-.expand-meta { margin-top: 12px; flex-shrink: 0; }
+.expand-meta { margin-top: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* Reviewer name on character reviews */
+.cr-reviewer {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-display); font-weight: 700; font-size: 0.82rem;
+  color: var(--text-2); text-decoration: none;
+}
+.cr-reviewer:hover { color: var(--amber); }
+.you-tag {
+  font-family: var(--font-mono); font-size: 0.56rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--amber); border: 1px solid var(--amber); border-radius: 999px; padding: 1px 5px;
+}
 
 /* ── Transitions ── */
 .card-expand-enter-active { animation: overlayIn 0.2s ease; }

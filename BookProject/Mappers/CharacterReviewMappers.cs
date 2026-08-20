@@ -12,6 +12,7 @@ namespace BookProject.Mappers
                 CharacterReviewId = review.CharacterReviewId,
                 CharacterId = review.CharacterId,
                 UserId = review.UserId,
+                Username = review.User?.Username,
                 ReviewText = review.ReviewText,
                 DepthComplexity = review.DepthComplexity,
                 CharacterDevelopment = review.CharacterDevelopment,

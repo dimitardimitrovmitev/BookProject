@@ -73,16 +73,42 @@
         </div>
       </div>
       <div v-if="reviews.length" style="display:flex;flex-direction:column;gap:12px">
-        <div v-for="r in reviews" :key="r.bookReviewId" class="card review-card">
+        <div
+          v-for="r in sortedReviews"
+          :key="r.bookReviewId"
+          :id="r.userId === authStore.userId ? 'my-review' : null"
+          class="card review-card"
+          :class="{ 'is-mine': r.userId === authStore.userId }"
+          @click="openExpanded(r)"
+        >
           <div class="review-header">
-            <StarRating :value="r.rating" />
-            <div class="flex gap-2" v-if="r.userId === authStore.userId">
+            <RouterLink
+              :to="`/users/${r.userId}`"
+              class="reviewer"
+              @click.stop
+            >
+              <span class="reviewer-avatar">{{ initialOf(r.username) }}</span>
+              <div class="reviewer-meta">
+                <span class="reviewer-name">
+                  {{ r.username || 'Unknown reader' }}
+                  <span v-if="r.userId === authStore.userId" class="you-tag">You</span>
+                </span>
+                <StarRating :value="r.rating" />
+              </div>
+            </RouterLink>
+            <div class="flex gap-2" v-if="r.userId === authStore.userId" @click.stop>
               <button class="btn-icon" style="font-size:0.8rem" @click="editReview(r)">✎ Edit</button>
               <button class="btn-icon" style="font-size:0.8rem;color:var(--danger)" @click="deleteReview(r)">✕</button>
             </div>
           </div>
-          <p style="color:var(--text);margin-top:8px">{{ r.reviewText }}</p>
-          <span class="text-muted" style="font-size:0.78rem;margin-top:4px;display:block">{{ formatDate(r.createdAt) }}</span>
+          <div class="review-text-fade-wrap">
+            <p class="review-text-inner">{{ r.reviewText }}</p>
+            <div class="text-fade-edge"></div>
+          </div>
+          <div class="review-footer">
+            <span class="text-muted" style="font-size:0.78rem">{{ formatDate(r.createdAt) }}</span>
+          </div>
+          <span class="expand-hint">Click to expand</span>
         </div>
       </div>
       <div v-else class="empty-state" style="padding:40px 0">
@@ -95,6 +121,32 @@
     <!-- Modals -->
     <BookReviewModal :show="showReviewModal" :review="editingReview" :pending-rating="pendingRating" :loading="reviewLoading" @close="closeReview" @submit="submitReview" />
     <BookFormModal :show="showEdit" :book="book" :genres="allGenres" :loading="editLoading" @close="showEdit=false" @submit="handleEdit" />
+
+    <!-- Expanded review popup -->
+    <Teleport to="body">
+      <Transition name="rv-expand">
+        <div v-if="expandedReview" class="rv-overlay" @click.self="closeExpanded">
+          <div class="rv-card">
+            <button class="rv-close" @click="closeExpanded">✕</button>
+            <div class="rv-head">
+              <span class="reviewer-avatar rv-avatar-lg">{{ initialOf(expandedReview.username) }}</span>
+              <div>
+                <div class="rv-name">
+                  {{ expandedReview.username || 'Unknown reader' }}
+                  <span v-if="expandedReview.userId === authStore.userId" class="you-tag">You</span>
+                </div>
+                <StarRating :value="expandedReview.rating" :show-value="true" />
+              </div>
+            </div>
+            <div class="rv-divider"></div>
+            <p class="rv-text">{{ expandedReview.reviewText }}</p>
+            <div class="rv-meta">
+              <span class="text-muted" style="font-size:0.78rem">{{ formatDate(expandedReview.createdAt) }}</span>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
   </div>
 
@@ -111,7 +163,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { booksApi } from '@/api/books'
@@ -174,6 +226,31 @@ const avgRating = computed(() => {
   return reviews.value.reduce((a, b) => a + b.rating, 0) / reviews.value.length
 })
 
+// The current user's own review always sits at the top of the list.
+const sortedReviews = computed(() => {
+  const mine = reviews.value.filter(r => r.userId === authStore.userId)
+  const others = reviews.value.filter(r => r.userId !== authStore.userId)
+  return [...mine, ...others]
+})
+
+// When arriving via a "#my-review" link (e.g. from My Library), centre the
+// user's review in the viewport once it has rendered.
+async function scrollToMyReview() {
+  if (route.hash !== '#my-review') return
+  await nextTick()
+  const el = document.getElementById('my-review')
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
+function initialOf(name) { return (name || '?').charAt(0).toUpperCase() }
+
+const expandedReview = ref(null)
+function openExpanded(r) { expandedReview.value = r }
+function closeExpanded() { expandedReview.value = null }
+function onKeyDown(e) { if (e.key === 'Escape') closeExpanded() }
+onMounted(() => window.addEventListener('keydown', onKeyDown))
+onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
+
 function formatDate(d) { return new Date(d).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' }) }
 
 async function fetchAll() {
@@ -188,6 +265,8 @@ async function fetchAll() {
     characters.value = c.data.items || []
     reviews.value = Array.isArray(r.data) ? r.data : []
   } catch { notFound.value = true }
+
+  scrollToMyReview()
 
   try {
     const my = await userBooksApi.getMy({ pageSize: 200 })
@@ -290,8 +369,50 @@ onMounted(() => { fetchAll(); fetchGenres() })
 .library-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .detail-section { margin-bottom: 48px; }
 .detail-section h2 { margin-bottom: 4px; }
-.review-card { padding: 16px; }
-.review-header { display: flex; align-items: center; justify-content: space-between; }
+.review-card { padding: 16px; position: relative; cursor: pointer; transition: border-color var(--transition), box-shadow var(--transition); }
+.review-card:hover { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber-dim, var(--border)); }
+.review-card.is-mine { border-color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); }
+.review-card.is-mine:hover { box-shadow: inset 3px 0 0 var(--amber), 0 0 0 1px var(--amber-dim, var(--border)); }
+.review-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+
+/* Reviewer identity */
+.reviewer { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.reviewer-avatar {
+  flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--amber-dim, rgba(200,146,58,0.15)); color: var(--amber-2, var(--amber));
+  font-family: var(--font-display); font-weight: 700; font-size: 0.95rem;
+  border: 1px solid rgba(200,146,58,0.3);
+}
+.reviewer-meta { display: flex; flex-direction: column; gap: 3px; }
+.reviewer-name { font-family: var(--font-display); font-weight: 700; font-size: 0.92rem; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.reviewer:hover .reviewer-name { color: var(--amber); }
+.you-tag {
+  font-family: var(--font-mono); font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--amber); border: 1px solid var(--amber); border-radius: 999px; padding: 1px 6px;
+}
+
+/* Fading, clamped text on the card */
+.review-text-fade-wrap { position: relative; overflow: hidden; max-height: 108px; margin-top: 10px; }
+.review-text-inner { color: var(--text); line-height: 1.6; word-break: break-word; }
+.text-fade-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: linear-gradient(to bottom, transparent, var(--bg-2)); pointer-events: none; }
+.review-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; }
+.expand-hint { position: absolute; bottom: 10px; right: 14px; font-size: 0.7rem; color: var(--text-3); font-style: italic; opacity: 0; transition: opacity var(--transition); pointer-events: none; }
+.review-card:hover .expand-hint { opacity: 1; }
+
+/* Expanded review popup */
+.rv-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 200; }
+.rv-card { position: relative; width: min(560px, 100%); max-height: 80vh; overflow-y: auto; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-2); box-shadow: var(--shadow-2); padding: 26px; }
+.rv-close { position: absolute; top: 12px; right: 12px; background: none; border: none; color: var(--text-3); font-size: 1.1rem; cursor: pointer; }
+.rv-close:hover { color: var(--text); }
+.rv-head { display: flex; align-items: center; gap: 12px; }
+.rv-avatar-lg { width: 44px; height: 44px; font-size: 1.2rem; }
+.rv-name { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--text); display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.rv-divider { height: 1px; background: var(--border); margin: 18px 0; }
+.rv-text { color: var(--text); line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.rv-meta { margin-top: 16px; }
+.rv-expand-enter-active, .rv-expand-leave-active { transition: opacity 0.18s ease; }
+.rv-expand-enter-from, .rv-expand-leave-to { opacity: 0; }
 .inline-stars { display: flex; align-items: center; }
 .action-separator { color: var(--border); font-size: 1.2rem; margin: 0 2px; user-select: none; }
 @media (max-width: 700px) { .book-hero { flex-direction: column; } .book-cover-large { width: 140px; } }
