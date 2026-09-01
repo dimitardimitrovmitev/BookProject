@@ -83,6 +83,7 @@ builder.Services.AddScoped<ICharacterPortraitRepository, CharacterPortraitReposi
 builder.Services.AddScoped<IGenreRepository, GenreRepository>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddHttpClient<ImageGenerationService>();
+builder.Services.AddHttpClient<PromptEnhancementService>();
 
 // Read allowed CORS origins from config; fall back to the local dev frontend
 // so nothing needs to change for local development.

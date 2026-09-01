@@ -12,6 +12,7 @@ namespace BookProject.Mappers
                 ImageGenerationId = g.ImageGenerationId,
                 UserId = g.UserId,
                 SceneId = g.SceneId,
+                SceneTitle = g.Scene?.Title,
                 ImageUrl = g.ImageUrl,
                 Prompt = g.Prompt,
                 GeneratedAt = g.GeneratedAt,

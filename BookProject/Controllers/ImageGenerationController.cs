@@ -111,6 +111,7 @@ namespace BookProject.Controllers
             return Ok(generations.Select(g => g.ToReadDTO()));
         }
 
+        // Legacy: generate an image into an existing scene.
         [HttpPost("generate")]
         public async Task<IActionResult> Generate([FromBody] GenerateRequestDto request)
         {
@@ -134,6 +135,26 @@ namespace BookProject.Controllers
             });
         }
 
+        // One-shot: generate a scene image directly. A generated scene IS its own
+        // image — no pre-created scene, optional single character. Returns the
+        // full generation so the gallery can show it immediately.
+        [HttpPost("scene")]
+        public async Task<IActionResult> GenerateScene([FromBody] GenerateSceneRequestDto request)
+        {
+            var outputFolder = Path.Combine(_env.WebRootPath ?? "wwwroot", "generated");
+
+            var image = await _imageRepo.GenerateSceneAndSaveAsync(
+                GetCurrentUserId(),
+                request.Title,
+                request.Prompt,
+                request.CharacterId,
+                request.EnhanceWithBookContext,
+                outputFolder,
+                _imageService
+            );
+
+            return Ok(image.ToReadDTO());
+        }
 
         [HttpGet("my")]
         public async Task<IActionResult> GetMyGenerations()

@@ -54,6 +54,9 @@ export const portraitsApi = {
 
 export const imageGenApi = {
   generate: (data) => client.post('/imagegeneration/generate', data),
+  // One-shot scene generation: a scene IS its own image.
+  generateScene: (data) => client.post('/imagegeneration/scene', data),
+  getMy: () => client.get('/imagegeneration/my'),
   gallery: (params) => client.get('/imagegeneration', { params }),
   explore: (params) => client.get('/imagegeneration/explore', { params }),
   getByScene: (sceneId) => client.get(`/imagegeneration/scene/${sceneId}`),

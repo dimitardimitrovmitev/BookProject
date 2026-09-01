@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
@@ -13,77 +14,66 @@ namespace BookProject.Services
         public string Prompt { get; set; } = null!;
     }
 
-    // Portraits are generated through ComfyUI; scenes still use the a1111 WebUI
-    // (unchanged) until they are migrated too.
+    // Portraits and scenes are generated through ComfyUI but with SEPARATE
+    // profiles (checkpoint + sampler settings), configured under ComfyUI:Portrait
+    // and ComfyUI:Scene in appsettings. Portraits keep the fast DreamShaper XL
+    // Lightning look; scenes use a higher-quality full model (e.g. Juggernaut XL)
+    // at proper step counts. When a scene includes a character, that character's
+    // saved appearance text is woven into the prompt ("descriptive consistency").
     public class ImageGenerationService
     {
         private readonly HttpClient _httpClient;
 
-        // --- ComfyUI (portraits) ---------------------------------------------
-
         private readonly string _comfyBaseUrl;   // e.g. "http://127.0.0.1:8188"
-        private readonly string _comfyCheckpoint; // e.g. "dreamshaperXL_lightningDPMSDE.safetensors"
         private readonly string _clientId = Guid.NewGuid().ToString("N");
 
-        // Max time to wait for one portrait to finish rendering (first run also
-        // has to load the checkpoint into VRAM, which can take a while).
+        // Independent generation profiles.
+        private readonly ComfyProfile _portrait;
+        private readonly ComfyProfile _scene;
+
+        // Max time to wait for one image to finish rendering (first run also has
+        // to load the checkpoint into VRAM, which can take a while).
         private static readonly TimeSpan ComfyRenderTimeout = TimeSpan.FromSeconds(300);
         private static readonly TimeSpan ComfyPollInterval = TimeSpan.FromMilliseconds(750);
 
-        // Same negative prompt as the working ComfyUI portrait template.
+        // Shared negative prompt for every generation.
         private const string ComfyNegativePrompt =
             "not safe for work, naked, nsfw, lowres, bad anatomy, worst quality, low quality, " +
             "deformed, extra limbs, disfigured, text, watermark, bad hands, extra fingers, " +
             "missing fingers, cropped, long neck, blurry";
 
-        // --- a1111 (scenes, unchanged) ---------------------------------------
-
-        private readonly string _a1111Url = "http://127.0.0.1:7860/sdapi/v1/txt2img";
-
-        private const string NegativePrompt =
-            "not safe for work, naked, nsfw, lowres, bad anatomy, " +
-            "worst quality, low quality, deformed, extra limbs, disfigured, text, watermark";
-
         public ImageGenerationService(HttpClient httpClient, IConfiguration configuration)
         {
             _httpClient = httpClient;
             _comfyBaseUrl = (configuration["ComfyUI:BaseUrl"] ?? "http://127.0.0.1:8188").TrimEnd('/');
-            _comfyCheckpoint = configuration["ComfyUI:Checkpoint"] ?? "dreamshaperXL_lightningDPMSDE.safetensors";
+
+            // Portrait profile — defaults to the current DreamShaper XL Lightning
+            // settings (also honours the legacy ComfyUI:Checkpoint key).
+            _portrait = ReadProfile(
+                configuration, "Portrait",
+                defCheckpoint: configuration["ComfyUI:Checkpoint"] ?? "dreamshaperXL_lightningDPMSDE.safetensors",
+                defSteps: 6, defCfg: 2.0, defSampler: "euler", defScheduler: "karras");
+
+            // Scene profile — defaults tuned for a full (non-Lightning) SDXL model
+            // such as Juggernaut XL. Set ComfyUI:Scene:Checkpoint to the exact
+            // filename you downloaded into ComfyUI/models/checkpoints.
+            _scene = ReadProfile(
+                configuration, "Scene",
+                defCheckpoint: "juggernautXL_v9Rundiffusionphoto2.safetensors",
+                defSteps: 30, defCfg: 6.0, defSampler: "dpmpp_2m", defScheduler: "karras");
         }
 
-        // --- Public API: portraits (ComfyUI) ---------------------------------
+        // --- Public API: portraits -------------------------------------------
 
-        // A character portrait: fixed 832x1216 front-facing framing for a
-        // consistent size/format across every character. Rendered by ComfyUI
-        // using the DreamShaper XL Lightning template.
+        // A character portrait: fixed 832x1216 front-facing framing, using the
+        // portrait profile (DreamShaper XL Lightning by default).
         public async Task<GenerationResult> GeneratePortraitAsync(
             string characterName, string? bookTitle, string appearanceDescription, string outputFolder)
         {
             var prompt = BuildPortraitPrompt(characterName, bookTitle, appearanceDescription);
-
-            // A random per-request seed we generate ourselves, so we can store it
-            // without having to read it back out of the model.
-            var seed = Random.Shared.NextInt64(1, 9_007_199_254_740_991L);
-
-            var imageBytes = await RunComfyPortraitAsync(prompt, seed);
-
-            var fileName = $"{Guid.NewGuid()}.png";
-            Directory.CreateDirectory(outputFolder);
-            await File.WriteAllBytesAsync(Path.Combine(outputFolder, fileName), imageBytes);
-
-            return new GenerationResult
-            {
-                // Relative URL that resolves via UseStaticFiles (wwwroot/generated).
-                ImageUrl = $"/generated/{fileName}",
-                Seed = seed,
-                Prompt = prompt
-            };
+            return await RenderAsync(prompt, width: 832, height: 1216, "BookProject_portrait", _portrait, outputFolder);
         }
 
-        // Final prompt format:
-        //   {Character} from {Book}, {appearance}, <fixed framing/quality suffix>
-        // The appearance is optional; if empty the character's default description
-        // is supplied by the caller.
         private static string BuildPortraitPrompt(string characterName, string? bookTitle, string appearanceDescription)
         {
             var subject = string.IsNullOrWhiteSpace(bookTitle)
@@ -99,39 +89,68 @@ namespace BookProject.Services
                 "masterpiece, best quality, sharp focus";
         }
 
-        // --- Public API: scenes (a1111, unchanged) ---------------------------
+        // --- Public API: scenes ----------------------------------------------
 
-        // A scene: wider canvas. Each character's appearance text is appended so
-        // their look carries into the scene ("descriptive consistency").
+        // A scene: wide cinematic canvas, using the scene profile (Juggernaut XL
+        // by default). Character appearance text is appended so the character
+        // carries into the scene rather than appearing as a standalone portrait.
         public async Task<GenerationResult> GenerateSceneAsync(
             string sceneDescription, IEnumerable<string> characterAppearances, string outputFolder)
         {
-            var appearances = string.Join(". ",
-                characterAppearances.Where(a => !string.IsNullOrWhiteSpace(a)));
-
-            var prompt = string.IsNullOrWhiteSpace(appearances)
-                ? sceneDescription
-                : $"{sceneDescription}. Character details: {appearances}";
-
-            prompt += ", detailed illustration, cinematic lighting, highly detailed";
-
-            return await GenerateA1111Async(prompt, width: 1216, height: 832, steps: 20, outputFolder);
+            var prompt = BuildScenePrompt(sceneDescription, characterAppearances);
+            return await RenderAsync(prompt, width: 1216, height: 832, "BookProject_scene", _scene, outputFolder);
         }
 
-        // Backwards-compatible entry point used by existing scene code.
-        public async Task<string> GenerateImageAsync(string prompt, string outputFolder)
+        private static string BuildScenePrompt(string sceneDescription, IEnumerable<string> characterAppearances)
         {
-            var result = await GenerateA1111Async(prompt, width: 512, height: 512, steps: 20, outputFolder);
-            return result.ImageUrl;
+            var appearances = (characterAppearances ?? Enumerable.Empty<string>())
+                .Where(a => !string.IsNullOrWhiteSpace(a))
+                .Select(a => a.Trim().TrimEnd(',', '.', ' '))
+                .ToList();
+
+            var scene = (sceneDescription ?? string.Empty).Trim();
+            var sb = new StringBuilder(scene);
+
+            if (appearances.Count > 0)
+            {
+                sb.Append(". Featuring ");
+                sb.Append(string.Join("; ", appearances));
+                sb.Append(" — shown full body within the scene, interacting naturally");
+            }
+
+            sb.Append(", wide cinematic scene illustration, detailed environment, ")
+              .Append("detailed background, characters in full body, cinematic lighting, ")
+              .Append("highly detailed, masterpiece, best quality, sharp focus");
+
+            return sb.ToString();
         }
 
         // --- ComfyUI core ----------------------------------------------------
 
-        // Queues the portrait workflow, waits for it to finish, and returns the
-        // rendered PNG bytes.
-        private async Task<byte[]> RunComfyPortraitAsync(string positivePrompt, long seed)
+        private async Task<GenerationResult> RenderAsync(
+            string prompt, int width, int height, string filenamePrefix, ComfyProfile profile, string outputFolder)
         {
-            var workflow = BuildPortraitWorkflow(positivePrompt, ComfyNegativePrompt, 832, 1216, seed);
+            var seed = Random.Shared.NextInt64(1, 9_007_199_254_740_991L);
+
+            var imageBytes = await RunComfyAsync(prompt, ComfyNegativePrompt, width, height, seed, filenamePrefix, profile);
+
+            var fileName = $"{Guid.NewGuid()}.png";
+            Directory.CreateDirectory(outputFolder);
+            await File.WriteAllBytesAsync(Path.Combine(outputFolder, fileName), imageBytes);
+
+            return new GenerationResult
+            {
+                ImageUrl = $"/generated/{fileName}",
+                Seed = seed,
+                Prompt = prompt
+            };
+        }
+
+        private async Task<byte[]> RunComfyAsync(
+            string positivePrompt, string negativePrompt, int width, int height, long seed,
+            string filenamePrefix, ComfyProfile profile)
+        {
+            var workflow = BuildComfyWorkflow(positivePrompt, negativePrompt, width, height, seed, filenamePrefix, profile);
 
             var payload = JsonSerializer.Serialize(new { prompt = workflow, client_id = _clientId });
             var content = new StringContent(payload, Encoding.UTF8, "application/json");
@@ -165,7 +184,10 @@ namespace BookProject.Services
                     nodeErrors.ValueKind == JsonValueKind.Object &&
                     nodeErrors.EnumerateObject().Any())
                 {
-                    throw new Exception($"ComfyUI rejected the workflow: {nodeErrors.GetRawText()}");
+                    throw new Exception(
+                        $"ComfyUI rejected the workflow (check the checkpoint filename '{profile.Checkpoint}' " +
+                        $"exists in models/checkpoints, and the sampler '{profile.Sampler}' is valid): " +
+                        $"{nodeErrors.GetRawText()}");
                 }
 
                 if (!root.TryGetProperty("prompt_id", out var promptIdEl) ||
@@ -176,7 +198,6 @@ namespace BookProject.Services
                 promptId = id;
             }
 
-            // Poll the history endpoint until the job for this prompt_id has outputs.
             var deadline = DateTime.UtcNow + ComfyRenderTimeout;
             while (true)
             {
@@ -189,7 +210,7 @@ namespace BookProject.Services
                 using var historyDoc = JsonDocument.Parse(historyBody);
 
                 if (!historyDoc.RootElement.TryGetProperty(promptId, out var entry))
-                    continue; // not finished yet
+                    continue;
 
                 if (!entry.TryGetProperty("outputs", out var outputs))
                     continue;
@@ -197,7 +218,6 @@ namespace BookProject.Services
                 var image = FindFirstImage(outputs);
                 if (image == null)
                 {
-                    // Finished but produced no image — surface any status message.
                     var status = entry.TryGetProperty("status", out var st) ? st.GetRawText() : "(no status)";
                     throw new Exception($"ComfyUI finished but returned no image. Status: {status}");
                 }
@@ -206,7 +226,6 @@ namespace BookProject.Services
             }
         }
 
-        // Scans a ComfyUI "outputs" object for the first saved image reference.
         private static (string filename, string subfolder, string type)? FindFirstImage(JsonElement outputs)
         {
             foreach (var node in outputs.EnumerateObject())
@@ -239,10 +258,12 @@ namespace BookProject.Services
             return await _httpClient.GetByteArrayAsync(url);
         }
 
-        // Builds the API-format portrait workflow (same 7 nodes as
-        // custom_workflow/character_portrait_api.json).
-        private Dictionary<string, object> BuildPortraitWorkflow(
-            string positivePrompt, string negativePrompt, int width, int height, long seed)
+        // Standard 7-node txt2img graph. Checkpoint, steps, CFG, sampler and
+        // scheduler come from the given profile, so portraits and scenes render
+        // with completely independent models/settings.
+        private Dictionary<string, object> BuildComfyWorkflow(
+            string positivePrompt, string negativePrompt, int width, int height, long seed,
+            string filenamePrefix, ComfyProfile profile)
         {
             return new Dictionary<string, object>
             {
@@ -252,10 +273,10 @@ namespace BookProject.Services
                     inputs = new Dictionary<string, object>
                     {
                         ["seed"] = seed,
-                        ["steps"] = 6,
-                        ["cfg"] = 2.0,
-                        ["sampler_name"] = "euler",
-                        ["scheduler"] = "karras",
+                        ["steps"] = profile.Steps,
+                        ["cfg"] = profile.Cfg,
+                        ["sampler_name"] = profile.Sampler,
+                        ["scheduler"] = profile.Scheduler,
                         ["denoise"] = 1.0,
                         ["model"] = new object[] { "4", 0 },
                         ["positive"] = new object[] { "6", 0 },
@@ -266,7 +287,7 @@ namespace BookProject.Services
                 ["4"] = new
                 {
                     class_type = "CheckpointLoaderSimple",
-                    inputs = new Dictionary<string, object> { ["ckpt_name"] = _comfyCheckpoint }
+                    inputs = new Dictionary<string, object> { ["ckpt_name"] = profile.Checkpoint }
                 },
                 ["5"] = new
                 {
@@ -310,112 +331,47 @@ namespace BookProject.Services
                     class_type = "SaveImage",
                     inputs = new Dictionary<string, object>
                     {
-                        ["filename_prefix"] = "BookProject_portrait",
+                        ["filename_prefix"] = filenamePrefix,
                         ["images"] = new object[] { "8", 0 }
                     }
                 }
             };
         }
 
-        // --- a1111 core (scenes, unchanged) ----------------------------------
+        // --- Config helpers --------------------------------------------------
 
-        private async Task<GenerationResult> GenerateA1111Async(
-            string prompt, int width, int height, int steps, string outputFolder)
+        private sealed class ComfyProfile
         {
-            var payload = new
-            {
-                prompt,
-                negative_prompt = NegativePrompt,
-                steps,
-                width,
-                height,
-                seed = -1,
-                sampler_name = "Euler",
-                cfg_scale = 7
-            };
-
-            var json = JsonSerializer.Serialize(payload);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-            HttpResponseMessage response;
-            try
-            {
-                response = await _httpClient.PostAsync(_a1111Url, content);
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Failed to connect to Stable Diffusion API. Is the WebUI running with --api?", ex);
-            }
-
-            var result = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new Exception(
-                    $"Stable Diffusion API returned {(int)response.StatusCode} for {_a1111Url}. " +
-                    "Is the WebUI running with --api? Check http://127.0.0.1:7860/docs. " +
-                    $"Response: {result}");
-            }
-
-            JsonDocument doc;
-            try
-            {
-                doc = JsonDocument.Parse(result);
-            }
-            catch (Exception)
-            {
-                throw new Exception($"API response is not valid JSON: {result}");
-            }
-
-            if (!doc.RootElement.TryGetProperty("images", out var imagesElement) ||
-                imagesElement.GetArrayLength() == 0)
-            {
-                throw new Exception($"API response did not contain 'images': {result}");
-            }
-
-            var imageBase64 = imagesElement[0].GetString();
-            if (string.IsNullOrWhiteSpace(imageBase64))
-                throw new Exception($"API returned empty image data: {result}");
-
-            var imageBytes = Convert.FromBase64String(imageBase64);
-            var fileName = $"{Guid.NewGuid()}.png";
-
-            Directory.CreateDirectory(outputFolder);
-            var filePath = Path.Combine(outputFolder, fileName);
-            await File.WriteAllBytesAsync(filePath, imageBytes);
-
-            return new GenerationResult
-            {
-                ImageUrl = $"/generated/{fileName}",
-                Seed = ExtractSeed(doc),
-                Prompt = prompt
-            };
+            public string Checkpoint { get; init; } = "";
+            public int Steps { get; init; }
+            public double Cfg { get; init; }
+            public string Sampler { get; init; } = "euler";
+            public string Scheduler { get; init; } = "karras";
         }
 
-        // A1111 returns an "info" JSON string that includes the seed actually used.
-        private static long? ExtractSeed(JsonDocument doc)
+        private static ComfyProfile ReadProfile(
+            IConfiguration cfg, string name,
+            string defCheckpoint, int defSteps, double defCfg, string defSampler, string defScheduler)
         {
-            try
+            var s = cfg.GetSection($"ComfyUI:{name}");
+
+            var checkpoint = s["Checkpoint"];
+            if (string.IsNullOrWhiteSpace(checkpoint)) checkpoint = defCheckpoint;
+
+            var sampler = s["Sampler"];
+            if (string.IsNullOrWhiteSpace(sampler)) sampler = defSampler;
+
+            var scheduler = s["Scheduler"];
+            if (string.IsNullOrWhiteSpace(scheduler)) scheduler = defScheduler;
+
+            return new ComfyProfile
             {
-                if (doc.RootElement.TryGetProperty("info", out var infoElement))
-                {
-                    var infoJson = infoElement.GetString();
-                    if (!string.IsNullOrWhiteSpace(infoJson))
-                    {
-                        using var info = JsonDocument.Parse(infoJson);
-                        if (info.RootElement.TryGetProperty("seed", out var seedEl) &&
-                            seedEl.TryGetInt64(out var seed))
-                        {
-                            return seed;
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                // Seed is best-effort; ignore parse failures.
-            }
-            return null;
+                Checkpoint = checkpoint!,
+                Steps = int.TryParse(s["Steps"], out var st) ? st : defSteps,
+                Cfg = double.TryParse(s["Cfg"], NumberStyles.Any, CultureInfo.InvariantCulture, out var cf) ? cf : defCfg,
+                Sampler = sampler!,
+                Scheduler = scheduler!
+            };
         }
     }
 }
