@@ -7,7 +7,6 @@
       <div class="profile-avatar">{{ initial }}</div>
       <div class="profile-hero-info">
         <h1>{{ user.username }}</h1>
-        <p class="text-muted">User #{{ user.userId }}</p>
         <div class="profile-stats">
           <div class="stat-pill">
             <span class="stat-num">{{ readBooks.length }}</span>

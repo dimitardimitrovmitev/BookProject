@@ -24,14 +24,11 @@ namespace BookProject.Repositories
             string outputFolder,
             ImageGenerationService imageService)
         {
-            // Load the Book too — its title is part of the portrait prompt
-            // ("{Character} from {Book}, ...").
             var character = await _context.Characters
                 .Include(c => c.Book)
                 .FirstOrDefaultAsync(c => c.CharacterId == characterId)
                 ?? throw new ArgumentException("Character not found.");
 
-            // Use the provided appearance, or fall back to the character's default description.
             var appearance = string.IsNullOrWhiteSpace(appearanceDescription)
                 ? character.Description
                 : appearanceDescription.Trim();
@@ -39,7 +36,6 @@ namespace BookProject.Repositories
             var result = await imageService.GeneratePortraitAsync(
                 character.Name, character.Book?.Title, appearance, outputFolder);
 
-            // Upsert: one portrait per (user, character).
             var portrait = await _context.CharacterPortraits
                 .FirstOrDefaultAsync(p => p.UserId == userId && p.CharacterId == characterId);
 
@@ -66,8 +62,6 @@ namespace BookProject.Repositories
                 portrait.CreatedAt = DateTime.UtcNow;
             }
 
-            // Mirror into the user's review for this character, if one exists,
-            // so the existing review display keeps showing the latest portrait.
             var review = await _context.CharacterReviews
                 .FirstOrDefaultAsync(r => r.UserId == userId && r.CharacterId == characterId);
             if (review != null)
@@ -75,7 +69,6 @@ namespace BookProject.Repositories
 
             await _context.SaveChangesAsync();
 
-            // Load Character (+ Book) for the read DTO.
             await _context.Entry(portrait).Reference(p => p.Character).LoadAsync();
             if (portrait.Character != null)
                 await _context.Entry(portrait.Character).Reference(c => c.Book).LoadAsync();

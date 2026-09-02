@@ -36,15 +36,13 @@ namespace BookProject.Repositories
             if (query.PublishedAfter.HasValue)
                 books = books.Where(b => b.PublishedDate >= query.PublishedAfter.Value);
 
-            // Genre filter. GenreMatchAll = true  -> book must have ALL selected genres (AND).
-            //               GenreMatchAll = false -> book must have ANY selected genre  (OR).
+
             if (query.GenreIds != null && query.GenreIds.Count > 0)
             {
                 var genreIds = query.GenreIds.Distinct().ToList();
 
                 if (query.GenreMatchAll)
                 {
-                    // One EXISTS clause per genre, so all must be present.
                     foreach (var genreId in genreIds)
                         books = books.Where(b => b.BookGenres.Any(bg => bg.GenreId == genreId));
                 }
@@ -91,7 +89,6 @@ namespace BookProject.Repositories
             await _context.Books.AddAsync(book);
             await _context.SaveChangesAsync();
 
-            // Reload with genres so the returned DTO includes genre names.
             return await GetBookByIdAsync(book.Id) ?? book;
         }
 
@@ -110,7 +107,6 @@ namespace BookProject.Repositories
             existingBook.OpenLibraryId = bookDto.OpenLibraryId;
             existingBook.CoverUrl = bookDto.CoverUrl;
 
-            // Sync genres only when the client sent a list (null = leave unchanged).
             if (bookDto.GenreIds != null)
             {
                 var desired = bookDto.GenreIds.Distinct().ToList();
@@ -128,7 +124,6 @@ namespace BookProject.Repositories
 
             await _context.SaveChangesAsync();
 
-            // Reload with genre names for the response.
             return await GetBookByIdAsync(existingBook.Id) ?? existingBook;
         }
 

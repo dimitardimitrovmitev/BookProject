@@ -6,6 +6,7 @@
         <main class="main-content">
           <RouterView />
         </main>
+        <AppFooter />
       </div>
     </template>
     <template v-else>
@@ -19,6 +20,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import AppMasthead from '@/components/common/AppMasthead.vue'
+import AppFooter from '@/components/common/AppFooter.vue'
 import ToastContainer from '@/components/common/ToastContainer.vue'
 
 const route = useRoute()

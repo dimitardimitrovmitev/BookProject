@@ -1,25 +1,24 @@
 <template>
   <header class="masthead">
-    <!-- Top strip: wordmark + issue line + account -->
+    <!-- Top strip: wordmark + account -->
     <div class="masthead-top">
       <div class="masthead-top-inner">
         <RouterLink to="/" class="wordmark">
-          <span class="wordmark-mark">B</span>
+          <svg class="wordmark-mark" viewBox="0 0 48 48" aria-hidden="true">
+            <g stroke="var(--amber)" stroke-width="2.4" fill="none" stroke-linecap="square">
+              <path d="M8 22 V8 H22" />
+              <path d="M40 26 V40 H26" />
+              <line x1="18" y1="24" x2="30" y2="24" />
+            </g>
+          </svg>
           <span class="wordmark-text">
-            <span class="wordmark-title">BookProject</span>
-            <span class="wordmark-sub">A Reading Companion</span>
+            <span class="wordmark-title">Storyframe</span>
           </span>
         </RouterLink>
 
-        <div class="masthead-issue">
-          <span class="issue-line">Est. MMXXVI</span>
-          <span class="issue-line issue-dim">No. {{ issueNo }}</span>
-        </div>
-
         <div class="account">
           <RouterLink to="/profile" class="account-user">
-            <span class="account-avatar">{{ usernameInitial }}</span>
-            <span class="account-name">{{ authStore.username || 'Reader' }}</span>
+            <span class="account-name">{{ authStore.username }}</span>
             <span v-if="authStore.isAdmin" class="account-role">Editor</span>
           </RouterLink>
           <button class="account-logout" @click="handleLogout" title="Sign out">Sign&nbsp;out</button>
@@ -39,7 +38,6 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -55,16 +53,6 @@ const nav = [
   { to: '/explore',    label: 'Explore' },
   { to: '/users',      label: 'Readers' },
 ]
-
-// A quiet, deterministic "issue number" — an intentional bit of masthead flavor.
-const issueNo = computed(() => {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), 0, 0)
-  const day = Math.floor((now - start) / 86400000)
-  return String(day).padStart(3, '0')
-})
-
-const usernameInitial = computed(() => (authStore.username || 'R').charAt(0).toUpperCase())
 
 function handleLogout() {
   authStore.logout()
@@ -88,42 +76,19 @@ function handleLogout() {
   margin: 0 auto;
   padding: 16px 40px;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 20px;
 }
 
 .wordmark { display: inline-flex; align-items: center; gap: 12px; justify-self: start; }
-.wordmark-mark {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 1.7rem;
-  line-height: 1;
-  color: #0d0d0f;
-  background: var(--amber);
-  width: 38px; height: 38px;
-  display: flex; align-items: center; justify-content: center;
-  /* deliberately NOT a circle — a printed block initial */
-  border-radius: 1px;
-}
+.wordmark-mark { width: 38px; height: 38px; flex: none; display: block; }
 .wordmark-text { display: flex; flex-direction: column; line-height: 1; }
 .wordmark-title { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; color: var(--text); letter-spacing: -0.01em; }
-.wordmark-sub { font-family: var(--font-mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.22em; color: var(--text-3); margin-top: 3px; }
-
-.masthead-issue { justify-self: center; text-align: center; display: flex; flex-direction: column; gap: 2px; }
-.issue-line { font-family: var(--font-mono); font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.2em; color: var(--text-2); }
-.issue-dim { color: var(--text-3); }
 
 .account { justify-self: end; display: inline-flex; align-items: center; gap: 16px; }
-.account-user { display: inline-flex; align-items: center; gap: 9px; color: var(--text-2); }
+.account-user { display: inline-flex; align-items: center; gap: 10px; color: var(--text-2); }
 .account-user:hover { color: var(--text); }
-.account-avatar {
-  width: 30px; height: 30px; border-radius: 1px;
-  background: transparent; color: var(--amber-2);
-  border: 1px solid var(--border-2);
-  font-family: var(--font-display); font-weight: 700; font-size: 0.9rem;
-  display: flex; align-items: center; justify-content: center;
-}
 .account-name { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; }
 .account-role {
   font-family: var(--font-mono); font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.12em;
@@ -178,10 +143,7 @@ function handleLogout() {
 }
 
 @media (max-width: 860px) {
-  .masthead-top-inner { grid-template-columns: 1fr auto; }
-  .masthead-issue { display: none; }
   .masthead-nav-inner { padding: 0 20px; }
   .masthead-top-inner { padding: 14px 20px; }
-  .account-name { display: none; }
 }
 </style>

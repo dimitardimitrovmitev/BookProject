@@ -5,15 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BookProject.Services
 {
-    // Expands a short user scene description into a rich, lore-aware visual prompt
-    // using Google's Gemini API. The image model itself knows nothing about
-    // specific books, so this is what makes "the Shattered Plains from the
-    // Stormlight Archive" actually render like the real location.
-    //
-    // Safe by design: if no API key is configured, or the call fails for any
-    // reason, it transparently returns the original description so scene
-    // generation never breaks because of this feature. Transient overloads
-    // (503) and rate limits (429) are retried with backoff before giving up.
+
     public class PromptEnhancementService
     {
         private readonly HttpClient _httpClient;
@@ -21,8 +13,6 @@ namespace BookProject.Services
         private readonly string _apiKey;
         private readonly string _model;
 
-        // How many times to try the request when Gemini returns a transient
-        // error (503 high demand / 429 rate limit). Configurable via Gemini:MaxRetries.
         private readonly int _maxAttempts;
 
         public PromptEnhancementService(HttpClient httpClient, IConfiguration configuration, ILogger<PromptEnhancementService> logger)
@@ -36,11 +26,8 @@ namespace BookProject.Services
             _maxAttempts = int.TryParse(configuration["Gemini:MaxRetries"], out var r) && r > 0 ? r : 3;
         }
 
-        // True when an API key is present, so callers/UI can tell if the feature
-        // is actually usable.
         public bool IsConfigured => !string.IsNullOrWhiteSpace(_apiKey);
 
-        // The instruction that turns a book reference into a visual description.
         private const string SystemInstruction =
             "You are a visual prompt engineer for an SDXL text-to-image model. " +
             "Rewrite the user's scene description into ONE richly detailed visual prompt. " +
@@ -52,8 +39,6 @@ namespace BookProject.Services
             "description mentions them. Output ONLY the prompt as a comma-separated list of vivid " +
             "visual descriptors — no preamble, no explanation, no quotes, no markdown. Keep it under 120 words.";
 
-        // Returns an enhanced visual prompt, or the original text unchanged if the
-        // feature is not configured or the call ultimately fails.
         public async Task<string> ExpandScenePromptAsync(string userDescription)
         {
             var input = (userDescription ?? string.Empty).Trim();
@@ -86,8 +71,6 @@ namespace BookProject.Services
                 generationConfig = new
                 {
                     temperature = 0.7,
-                    // Extra headroom so thinking models still have room to emit the
-                    // final text after their internal reasoning.
                     maxOutputTokens = 1024
                 }
             };
@@ -100,7 +83,6 @@ namespace BookProject.Services
             {
                 try
                 {
-                    // StringContent is consumed per send, so rebuild it each attempt.
                     using var content = new StringContent(json, Encoding.UTF8, "application/json");
                     using var response = await _httpClient.PostAsync(url, content);
                     var body = await response.Content.ReadAsStringAsync();
@@ -123,7 +105,6 @@ namespace BookProject.Services
 
                     if (transient && attempt < _maxAttempts)
                     {
-                        // Back off a little and retry — these spikes are usually brief.
                         var delayMs = 600 * attempt;
                         _logger.LogWarning(
                             "[Gemini] Transient {StatusCode} (attempt {Attempt}/{Max}). Retrying in {Delay}ms…",
@@ -153,9 +134,6 @@ namespace BookProject.Services
 
             return input;
         }
-
-        // Pulls candidates[0].content.parts[*].text out of the Gemini response and
-        // cleans up stray quotes/whitespace.
         private static string? ExtractText(string responseBody)
         {
             try

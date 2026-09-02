@@ -319,7 +319,8 @@ a:hover { color: var(--amber-2); }
 /* overflow-x: clip lives on the FULL-WIDTH layout so full-bleed bands can span
    edge-to-edge without a stray horizontal scrollbar. clip (unlike hidden/auto)
    does not create a scroll container, so the sticky masthead keeps working. */
-.layout { display: block; min-height: 100vh; overflow-x: clip; }
+.layout { display: flex; flex-direction: column; min-height: 100vh; overflow-x: clip; }
+.main-content { flex: 1 0 auto; width: 100%; }
 .main-content {
   max-width: var(--shell-max);
   margin: 0 auto;

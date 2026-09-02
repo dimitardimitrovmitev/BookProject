@@ -29,7 +29,12 @@ export const useAuthStore = defineStore('auth', () => {
   const username = computed(() => {
     if (!token.value) return null
     const payload = parseJwt(token.value)
-    return payload?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] || null
+    return payload?.username || null
+  })
+  const email = computed(() => {
+    if (!token.value) return null
+    const payload = parseJwt(token.value)
+    return payload?.email || null
   })
 
   async function login(credentials) {
@@ -48,5 +53,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('token')
   }
 
-  return { token, user, isAuthenticated, isAdmin, userId, username, login, register, logout }
+  return { token, user, isAuthenticated, isAdmin, userId, username, email, login, register, logout }
 })

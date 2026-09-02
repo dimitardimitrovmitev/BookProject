@@ -102,8 +102,7 @@ namespace BookProject.Repositories
 
         public async Task<Character?> GetCharacterByIdAsync(int id)
         {
-            // Include the Book so the read DTO can populate BookTitle,
-            // matching the list endpoints. FindAsync would not load it.
+          
             return await _context.Characters
                 .Include(c => c.Book)
                 .FirstOrDefaultAsync(c => c.CharacterId == id);
@@ -137,10 +136,7 @@ namespace BookProject.Repositories
 
             if (character == null) return null;
 
-            // Clean up join-table links first. These FKs are NoAction at the DB level
-            // (SQL Server disallows multiple cascade paths into the join tables), so we
-            // remove the links in application code. The scenes and generations themselves
-            // are preserved — they simply no longer reference this character.
+        
             var sceneLinks = _context.SceneCharacters.Where(sc => sc.CharacterId == id);
             _context.SceneCharacters.RemoveRange(sceneLinks);
 

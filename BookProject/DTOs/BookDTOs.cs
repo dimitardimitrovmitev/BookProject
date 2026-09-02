@@ -27,7 +27,6 @@ namespace BookProject.DTOs
 
             public string? CoverUrl { get; set; }
 
-            // IDs of the genres to attach to the book.
             public List<int>? GenreIds { get; set; }
 
         }
@@ -73,8 +72,7 @@ namespace BookProject.DTOs
 
             public string? CoverUrl { get; set; }
 
-            // IDs of the genres the book should have after the update.
-            // When null the book's genres are left unchanged.
+            
             public List<int>? GenreIds { get; set; }
         }
     }

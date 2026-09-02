@@ -1,7 +1,6 @@
 namespace BookProject.Models
 {
-    // Join entity for the Book <-> Genre many-to-many relationship.
-    // Composite key { BookId, GenreId } configured in ApplicationDBContext.
+   
     public class BookGenre
     {
         public int BookId { get; set; }

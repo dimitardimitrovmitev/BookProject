@@ -21,9 +21,7 @@ namespace BookProject.Repositories
 
         public async Task<ImageGeneration> GenerateAndSaveAsync(int userId, int sceneId, string prompt, string outputFolder, ImageGenerationService imageService, List<int>? characterIds = null)
         {
-            // Build per-character appearance text for descriptive consistency:
-            // use the user's saved portrait appearance, falling back to the
-            // character's default description. Each is tagged with the name.
+    
             var appearances = new List<string>();
             if (characterIds != null && characterIds.Any())
             {
@@ -75,17 +73,11 @@ namespace BookProject.Repositories
             return imageRecord;
         }
 
-        // One-shot scene generation: a generated scene is its own image. This
-        // creates a lightweight Scene to own the image (titled by the user, or
-        // derived from the description), optionally expands the description into a
-        // lore-aware prompt, renders via ComfyUI, links the optional single
-        // character, and returns the fully-loaded generation.
         public async Task<ImageGeneration> GenerateSceneAndSaveAsync(
             int userId, string? title, string prompt, int? characterId, bool enhanceWithBookContext,
             string outputFolder, ImageGenerationService imageService)
         {
-            // The title always comes from the user's ORIGINAL description (kept
-            // short and readable), never from the enhanced prompt.
+
             var sceneTitle = string.IsNullOrWhiteSpace(title)
                 ? BuildTitleFromPrompt(prompt)
                 : title.Trim();
@@ -111,8 +103,7 @@ namespace BookProject.Repositories
 
             var characterIds = characterId.HasValue ? new List<int> { characterId.Value } : null;
 
-            // Optionally turn "the Shattered Plains" into a full visual description
-            // using book knowledge. Falls back to the raw text if unavailable.
+
             var generationPrompt = enhanceWithBookContext
                 ? await _promptService.ExpandScenePromptAsync(prompt)
                 : prompt;
@@ -130,17 +121,13 @@ namespace BookProject.Repositories
             }
             catch
             {
-                // If rendering fails, roll back the empty scene so a failed render
-                // does not leave a ghost card behind (cascades clean SceneCharacter).
+              
                 _context.Scenes.Remove(scene);
                 await _context.SaveChangesAsync();
                 throw;
             }
         }
 
-        // A readable card title from the user's description (the stored image
-        // Prompt is the full ComfyUI prompt with quality suffixes, which is not
-        // nice to display).
         private static string BuildTitleFromPrompt(string prompt)
         {
             var p = (prompt ?? string.Empty).Trim();
@@ -190,7 +177,6 @@ namespace BookProject.Repositories
                         igc.Character.Book.Title.ToLower().Contains(title)));
             }
 
-            // GeneratedAt is the only sort option — direction is controllable
             generations = query.SortDescending
                 ? generations.OrderByDescending(ig => ig.GeneratedAt)
                 : generations.OrderBy(ig => ig.GeneratedAt);
@@ -234,8 +220,7 @@ namespace BookProject.Repositories
 
         public async Task<List<ImageGeneration>> GetGenerationsByUserAsync(int userId)
         {
-            // Include characters + scene so the gallery card can show the scene
-            // title and the character; newest first.
+
             return await _context.ImageGenerations
                 .Include(ig => ig.Scene)
                 .Include(ig => ig.ImageGenerationCharacters)

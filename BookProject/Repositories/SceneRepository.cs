@@ -117,9 +117,6 @@ namespace BookProject.Repositories
 
             if (sceneDto.CharacterIds != null)
             {
-                // Validate that every supplied character ID exists before
-                // rebuilding the links — matching CreateSceneAsync. Without this,
-                // an invalid ID would cause an FK violation or link a bad row.
                 var validCharacterIds = await _context.Characters
                     .Where(c => sceneDto.CharacterIds.Contains(c.CharacterId))
                     .Select(c => c.CharacterId)

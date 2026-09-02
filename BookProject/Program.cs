@@ -85,8 +85,6 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddHttpClient<ImageGenerationService>();
 builder.Services.AddHttpClient<PromptEnhancementService>();
 
-// Read allowed CORS origins from config; fall back to the local dev frontend
-// so nothing needs to change for local development.
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? new[] { "http://localhost:5173", "https://localhost:5173" };
 

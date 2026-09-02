@@ -23,13 +23,9 @@ namespace BookProject.Mappers
                 Title = scene.Title,
                 CreatedAt = scene.CreatedAt,
                 UserId = scene.UserId,
-
-                // extract character IDs from join table
                 CharacterIds = scene.SceneCharacters?
                     .Select(sc => sc.CharacterId)
                     .ToList(),
-
-                // extract image URLs
                 ImageUrls = scene.Generations?
                     .Select(g => g.ImageUrl)
                     .ToList()

@@ -34,7 +34,6 @@
           class="portrait-panel-img"
         />
         <div v-else class="portrait-panel-empty">
-          <span>🎨</span>
           <span style="font-size:0.8rem;color:var(--text-3)">No portrait yet</span>
         </div>
       </div>

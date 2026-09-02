@@ -5,38 +5,28 @@ using Microsoft.Extensions.Configuration;
 
 namespace BookProject.Services
 {
-    // Result of an image generation: a resolvable relative URL, the seed used
-    // (so the look can be reproduced), and the full prompt.
+
     public class GenerationResult
     {
-        public string ImageUrl { get; set; } = null!;   // e.g. "/generated/{guid}.png"
+        public string ImageUrl { get; set; } = null!;  
         public long? Seed { get; set; }
         public string Prompt { get; set; } = null!;
     }
 
-    // Portraits and scenes are generated through ComfyUI but with SEPARATE
-    // profiles (checkpoint + sampler settings), configured under ComfyUI:Portrait
-    // and ComfyUI:Scene in appsettings. Portraits keep the fast DreamShaper XL
-    // Lightning look; scenes use a higher-quality full model (e.g. Juggernaut XL)
-    // at proper step counts. When a scene includes a character, that character's
-    // saved appearance text is woven into the prompt ("descriptive consistency").
     public class ImageGenerationService
     {
         private readonly HttpClient _httpClient;
 
-        private readonly string _comfyBaseUrl;   // e.g. "http://127.0.0.1:8188"
+        private readonly string _comfyBaseUrl;
         private readonly string _clientId = Guid.NewGuid().ToString("N");
 
-        // Independent generation profiles.
+
         private readonly ComfyProfile _portrait;
         private readonly ComfyProfile _scene;
 
-        // Max time to wait for one image to finish rendering (first run also has
-        // to load the checkpoint into VRAM, which can take a while).
         private static readonly TimeSpan ComfyRenderTimeout = TimeSpan.FromSeconds(300);
         private static readonly TimeSpan ComfyPollInterval = TimeSpan.FromMilliseconds(750);
 
-        // Shared negative prompt for every generation.
         private const string ComfyNegativePrompt =
             "not safe for work, naked, nsfw, lowres, bad anatomy, worst quality, low quality, " +
             "deformed, extra limbs, disfigured, text, watermark, bad hands, extra fingers, " +
@@ -47,26 +37,18 @@ namespace BookProject.Services
             _httpClient = httpClient;
             _comfyBaseUrl = (configuration["ComfyUI:BaseUrl"] ?? "http://127.0.0.1:8188").TrimEnd('/');
 
-            // Portrait profile — defaults to the current DreamShaper XL Lightning
-            // settings (also honours the legacy ComfyUI:Checkpoint key).
+
             _portrait = ReadProfile(
                 configuration, "Portrait",
                 defCheckpoint: configuration["ComfyUI:Checkpoint"] ?? "dreamshaperXL_lightningDPMSDE.safetensors",
                 defSteps: 6, defCfg: 2.0, defSampler: "euler", defScheduler: "karras");
 
-            // Scene profile — defaults tuned for a full (non-Lightning) SDXL model
-            // such as Juggernaut XL. Set ComfyUI:Scene:Checkpoint to the exact
-            // filename you downloaded into ComfyUI/models/checkpoints.
             _scene = ReadProfile(
                 configuration, "Scene",
                 defCheckpoint: "juggernautXL_v9Rundiffusionphoto2.safetensors",
                 defSteps: 30, defCfg: 6.0, defSampler: "dpmpp_2m", defScheduler: "karras");
         }
 
-        // --- Public API: portraits -------------------------------------------
-
-        // A character portrait: fixed 832x1216 front-facing framing, using the
-        // portrait profile (DreamShaper XL Lightning by default).
         public async Task<GenerationResult> GeneratePortraitAsync(
             string characterName, string? bookTitle, string appearanceDescription, string outputFolder)
         {
@@ -89,11 +71,6 @@ namespace BookProject.Services
                 "masterpiece, best quality, sharp focus";
         }
 
-        // --- Public API: scenes ----------------------------------------------
-
-        // A scene: wide cinematic canvas, using the scene profile (Juggernaut XL
-        // by default). Character appearance text is appended so the character
-        // carries into the scene rather than appearing as a standalone portrait.
         public async Task<GenerationResult> GenerateSceneAsync(
             string sceneDescription, IEnumerable<string> characterAppearances, string outputFolder)
         {
@@ -124,8 +101,6 @@ namespace BookProject.Services
 
             return sb.ToString();
         }
-
-        // --- ComfyUI core ----------------------------------------------------
 
         private async Task<GenerationResult> RenderAsync(
             string prompt, int width, int height, string filenamePrefix, ComfyProfile profile, string outputFolder)
@@ -258,9 +233,6 @@ namespace BookProject.Services
             return await _httpClient.GetByteArrayAsync(url);
         }
 
-        // Standard 7-node txt2img graph. Checkpoint, steps, CFG, sampler and
-        // scheduler come from the given profile, so portraits and scenes render
-        // with completely independent models/settings.
         private Dictionary<string, object> BuildComfyWorkflow(
             string positivePrompt, string negativePrompt, int width, int height, long seed,
             string filenamePrefix, ComfyProfile profile)
@@ -338,7 +310,6 @@ namespace BookProject.Services
             };
         }
 
-        // --- Config helpers --------------------------------------------------
 
         private sealed class ComfyProfile
         {

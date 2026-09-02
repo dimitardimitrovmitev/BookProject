@@ -27,14 +27,12 @@ namespace BookProject.Controllers
 
         private int GetCurrentUserId()
         {
-            // Return 401 (via middleware) instead of crashing with a 500
-            // when the token has no valid userId claim.
+            
             if (!int.TryParse(User.FindFirstValue("userId"), out var userId))
                 throw new UnauthorizedAccessException("Invalid or missing user identity.");
             return userId;
         }
 
-        // Gallery endpoint — supports filtering by userId, sceneId, characterId, bookId
         [HttpGet]
         public async Task<IActionResult> GetGenerations([FromQuery] ImageGenerationQueryObject query)
         {
@@ -54,9 +52,7 @@ namespace BookProject.Controllers
             });
         }
 
-        // Public "explore" feed — all users' scene generations, filterable by
-        // character/book. Intended for the shared gallery, so it is NOT scoped
-        // to the current user (unlike the gallery endpoint above).
+        
         [HttpGet("explore")]
         public async Task<IActionResult> Explore([FromQuery] ImageGenerationQueryObject query)
         {
@@ -78,7 +74,7 @@ namespace BookProject.Controllers
             var generation = await _imageRepo.GetGenerationByIdAsync(id);
             if (generation is null) return NotFound();
 
-            // Only the owner (or an admin) may view a generation.
+            
             if (generation.UserId != GetCurrentUserId() && !User.IsInRole("Admin"))
                 return Forbid();
 
@@ -88,7 +84,7 @@ namespace BookProject.Controllers
         [HttpGet("user/{userId}")]
         public async Task<IActionResult> GetGenerationsByUser([FromRoute] int userId)
         {
-            // Users may only list their own generations; admins may list anyone's.
+            
             if (userId != GetCurrentUserId() && !User.IsInRole("Admin"))
                 return Forbid();
 
@@ -101,7 +97,7 @@ namespace BookProject.Controllers
         {
             var generations = await _imageRepo.GetGenerationsBySceneAsync(sceneId);
 
-            // Non-admins may only see their own generations for the scene.
+           
             if (!User.IsInRole("Admin"))
             {
                 var currentUserId = GetCurrentUserId();
@@ -111,7 +107,7 @@ namespace BookProject.Controllers
             return Ok(generations.Select(g => g.ToReadDTO()));
         }
 
-        // Legacy: generate an image into an existing scene.
+     
         [HttpPost("generate")]
         public async Task<IActionResult> Generate([FromBody] GenerateRequestDto request)
         {
@@ -135,9 +131,10 @@ namespace BookProject.Controllers
             });
         }
 
-        // One-shot: generate a scene image directly. A generated scene IS its own
-        // image — no pre-created scene, optional single character. Returns the
-        // full generation so the gallery can show it immediately.
+       
+
+
+
         [HttpPost("scene")]
         public async Task<IActionResult> GenerateScene([FromBody] GenerateSceneRequestDto request)
         {

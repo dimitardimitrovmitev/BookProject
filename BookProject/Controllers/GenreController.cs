@@ -17,8 +17,7 @@ namespace BookProject.Controllers
             _genreRepo = genreRepo;
         }
 
-        // The full list of genres — used to populate the filter and the
-        // genre picker in the book form.
+        
         [HttpGet]
         public async Task<IActionResult> GetGenres()
         {

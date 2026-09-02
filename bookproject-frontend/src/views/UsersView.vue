@@ -26,7 +26,6 @@
         <div class="user-card-avatar">{{ u.username.charAt(0).toUpperCase() }}</div>
         <div class="user-card-info">
           <span class="user-card-name">{{ u.username }}</span>
-          <span class="user-card-id text-muted">#{{ u.userId }}</span>
         </div>
         <svg class="user-card-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
       </RouterLink>
@@ -79,7 +78,6 @@ onMounted(fetchUsers)
 }
 .user-card-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .user-card-name { font-weight: 600; color: var(--text); font-size: 0.95rem; }
-.user-card-id { font-size: 0.78rem; }
 .user-card-arrow { color: var(--text-3); flex-shrink: 0; transition: color var(--transition); }
 .user-card:hover .user-card-arrow { color: var(--amber); }
 </style>

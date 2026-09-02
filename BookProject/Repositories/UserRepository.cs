@@ -70,7 +70,6 @@ namespace BookProject.Repositories
             var user = await _context.Users.FindAsync(userId);
             if (user == null) return (null, null);
 
-            // Username — check it's not already taken by someone else
             if (!string.IsNullOrWhiteSpace(dto.Username) && dto.Username != user.Username)
             {
                 if (await _context.Users.AnyAsync(u => u.Username == dto.Username && u.UserId != userId))
@@ -78,7 +77,6 @@ namespace BookProject.Repositories
                 user.Username = dto.Username;
             }
 
-            // Email — check it's not already taken by someone else
             if (!string.IsNullOrWhiteSpace(dto.Email) && dto.Email != user.Email)
             {
                 if (await _context.Users.AnyAsync(u => u.Email == dto.Email && u.UserId != userId))
@@ -86,7 +84,6 @@ namespace BookProject.Repositories
                 user.Email = dto.Email;
             }
 
-            // Password — only update if both fields provided and current password is correct
             if (!string.IsNullOrWhiteSpace(dto.NewPassword))
             {
                 if (string.IsNullOrWhiteSpace(dto.CurrentPassword))

@@ -57,11 +57,8 @@ namespace BookProject.QueryObjects
         public string? Search { get; set; }
         public DateTime? PublishedAfter { get; set; }
 
-        // Filter by genre. Bind from repeated query params, e.g. ?genreIds=1&genreIds=5
         public List<int>? GenreIds { get; set; }
 
-        // true  -> book must have ALL selected genres (AND, default)
-        // false -> book must have ANY selected genre  (OR)
         public bool GenreMatchAll { get; set; } = true;
 
         public BookSortBy SortBy { get; set; } = BookSortBy.Title;
