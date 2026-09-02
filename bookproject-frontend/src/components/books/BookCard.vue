@@ -56,14 +56,12 @@ const pubYear = computed(() =>
   display: flex;
   align-items: center;
   justify-content: center;
-  /* square corners — a book cover is not a pill */
   border-radius: 0;
   border: 1px solid var(--border-2);
   transition: border-color var(--transition);
 }
 .book-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-/* A faint printed spine line at the binding edge — a small, deliberate imperfection */
 .cover-spine {
   position: absolute; top: 0; bottom: 0; left: 6px; width: 1px;
   background: rgba(0,0,0,0.28);

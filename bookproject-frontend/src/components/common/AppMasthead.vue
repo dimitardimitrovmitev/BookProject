@@ -132,7 +132,6 @@ function handleLogout() {
   color: var(--amber);
   border-bottom-color: var(--amber);
 }
-/* Home matches exactly, so it doesn't light up on every child route */
 .nav-link--home.router-link-active:not(.router-link-exact-active) {
   color: var(--text-2);
   border-bottom-color: transparent;

@@ -274,7 +274,6 @@ onBeforeUnmount(() => {
 }
 .lb-close:hover { color: var(--text); border-color: var(--border-2); }
 
-/* The image sizes to itself — no letterbox bars. */
 .lb-img { display: block; flex: 0 1 auto; width: auto; height: auto; max-height: 88vh; max-width: calc(95vw - 322px); object-fit: contain; }
 
 .lb-panel {

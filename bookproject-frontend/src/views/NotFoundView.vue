@@ -8,7 +8,6 @@
 </template>
 
 <script setup>
-// Static 404 page — no logic needed.
 </script>
 
 <style scoped>

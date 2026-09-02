@@ -109,7 +109,6 @@
               </div>
             </div>
 
-            <!-- 2. Ratings (label + stars aligned, fixed label width) -->
             <div class="review-ratings">
               <div v-for="field in ratingFields" :key="field.key" class="rating-row">
                 <span class="sub-label">{{ field.label }}</span>
@@ -185,7 +184,6 @@
                 </div>
               </div>
 
-              <!-- Ratings: 5 sub-ratings + overall, stacked to fill portrait height, aligned -->
               <div class="expand-ratings">
                 <div v-for="field in ratingFields" :key="field.key" class="expand-rating-row">
                   <span class="sub-label">{{ field.label }}</span>
@@ -272,15 +270,12 @@ const userHasReviewed = computed(() =>
   reviews.value.some(r => r.userId === authStore.userId)
 )
 
-// The current user's own review always sits at the top of the list.
 const sortedReviews = computed(() => {
   const mine = reviews.value.filter(r => r.userId === authStore.userId)
   const others = reviews.value.filter(r => r.userId !== authStore.userId)
   return [...mine, ...others]
 })
 
-// When arriving via a "#my-review" link (e.g. from My Library), centre the
-// user's review in the viewport once it has rendered.
 async function scrollToMyReview() {
   if (route.hash !== '#my-review') return
   await nextTick()
@@ -336,7 +331,6 @@ async function generatePortrait() {
     })
     myPortrait.value = data
     toast.success('Portrait generated')
-    // Refresh reviews so the mirrored portrait shows on the user's review.
     const r = await characterReviewsApi.getAll({ characterId: route.params.id, pageSize: 100 }).catch(() => ({ data: { items: [] } }))
     reviews.value = r.data.items || []
   } catch (e) {
@@ -420,7 +414,6 @@ onMounted(fetchAll)
 ════════════════════════════════════════ */
 .review-card {
   padding: 14px 16px;
-  /* right padding reserves space for the 2 action buttons (26px each + 5px gap + 10px margin = ~77px) */
   padding-right: 80px;
   position: relative;
   cursor: pointer;
@@ -432,7 +425,6 @@ onMounted(fetchAll)
 }
 .review-card.is-mine { border-color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); }
 
-/* Action buttons — absolute top-right */
 .review-actions {
   position: absolute;
   top: 10px;
@@ -468,7 +460,6 @@ onMounted(fetchAll)
 /* ── 2. Ratings column ── */
 .review-ratings {
   flex-shrink: 0;
-  /* 72px label + 5×1rem stars (~90px) + value (~30px) + gaps = ~210px min */
   width: 210px;
   display: flex;
   flex-direction: column;
@@ -485,7 +476,6 @@ onMounted(fetchAll)
 .rating-row + .rating-row {
   border-top: 1px solid rgba(255,255,255,0.04);
 }
-/* Fixed-width label keeps all star columns aligned */
 .sub-label {
   font-size: 0.62rem;
   color: var(--text-3);
@@ -494,7 +484,6 @@ onMounted(fetchAll)
   font-weight: 600;
   font-family: var(--font-body);
   white-space: nowrap;
-  /* All labels same width → stars line up */
   min-width: 72px;
 }
 /* Overall row */
@@ -523,7 +512,6 @@ onMounted(fetchAll)
   position: relative;
   flex: 1;
   overflow: hidden;
-  /* portrait 228px minus footer 28px = 200px */
   max-height: 200px;
 }
 .review-text-inner {
@@ -630,7 +618,6 @@ onMounted(fetchAll)
   flex-shrink: 0;
 }
 
-/* Portrait: spaced from edges, bordered, rounded */
 .expand-portrait-wrap {
   flex-shrink: 0;
   padding: 16px 0 16px 16px;
@@ -652,13 +639,12 @@ onMounted(fetchAll)
 }
 .expand-portrait-placeholder .placeholder-svg { width:100%; height:100%; }
 
-/* Ratings: fill remaining width, stacked to match portrait height */
 .expand-ratings {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
-  padding: 16px 40px 16px 24px; /* extra right so close btn doesn't overlap */
+  padding: 16px 40px 16px 24px;
   min-width: 0;
 }
 .expand-rating-row {
@@ -675,11 +661,9 @@ onMounted(fetchAll)
   padding-top: 8px !important;
   border-top: 1px solid var(--border) !important;
 }
-/* Fixed label width for star alignment in popup */
 .expand-rating-row .sub-label {
   min-width: 80px;
 }
-/* Slightly bigger stars in popup */
 .expand-stars :deep(.star)       { font-size: 1.1rem; }
 .expand-stars :deep(.star-value) { font-size: 0.9rem; color: var(--amber-2); font-weight: 600; }
 

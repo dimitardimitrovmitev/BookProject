@@ -208,13 +208,13 @@ const bookMap = ref({})
 const loading = ref(false)
 const coverErrors = ref({})
 
-const activeView = ref('books')   // 'books' | 'reviews'
+const activeView = ref('books')
 const activeShelf = ref('all')
 const search = ref('')
 const sortBy = ref('recency')
 const openMenu = ref(null)
 
-const reviewSub = ref('book')   // 'book' | 'character'
+const reviewSub = ref('book')
 
 const reviews = ref([])
 const reviewsLoading = ref(false)

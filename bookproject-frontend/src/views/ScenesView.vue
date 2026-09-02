@@ -15,7 +15,6 @@
       <div v-for="i in 6" :key="i" class="skeleton" style="height:320px;border-radius:16px" />
     </div>
 
-    <!-- Gallery of generated scenes (each scene IS its image) -->
     <div v-else-if="scenes.length" class="scene-gallery" style="margin-top:24px">
       <figure v-for="scene in scenes" :key="scene.imageGenerationId" class="scene-tile">
         <img
@@ -158,15 +157,12 @@ import ConfirmModal from '@/components/common/ConfirmModal.vue'
 const auth = useAuthStore()
 const toast = useToast()
 
-// Each "scene" is a generated image (ImageGenerationReadDTO).
 const scenes = ref([])
 const loading = ref(false)
 
-// The current user's portraits — source for the single-character picker.
 const myPortraits = ref([])
 const portraitsLoading = ref(false)
 
-// Generate modal
 const showGenerate = ref(false)
 const form = ref({ title: '', prompt: '' })
 const error = ref('')
@@ -230,7 +226,6 @@ async function handleGenerate() {
   error.value = ''
   generating.value = true
 
-  // At most ONE character, only when opted in.
   const characterId = includeCharacter.value ? (selectedCharacterId.value ?? null) : null
 
   try {
@@ -240,7 +235,6 @@ async function handleGenerate() {
       characterId,
       enhanceWithBookContext: enhanceBookContext.value,
     })
-    // Newest first — prepend to the gallery.
     scenes.value = [data, ...scenes.value]
     toast.success('Scene generated')
     showGenerate.value = false

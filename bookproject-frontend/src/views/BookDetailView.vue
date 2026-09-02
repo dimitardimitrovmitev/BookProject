@@ -226,15 +226,13 @@ const avgRating = computed(() => {
   return reviews.value.reduce((a, b) => a + b.rating, 0) / reviews.value.length
 })
 
-// The current user's own review always sits at the top of the list.
 const sortedReviews = computed(() => {
   const mine = reviews.value.filter(r => r.userId === authStore.userId)
   const others = reviews.value.filter(r => r.userId !== authStore.userId)
   return [...mine, ...others]
 })
 
-// When arriving via a "#my-review" link (e.g. from My Library), centre the
-// user's review in the viewport once it has rendered.
+
 async function scrollToMyReview() {
   if (route.hash !== '#my-review') return
   await nextTick()
@@ -392,7 +390,6 @@ onMounted(() => { fetchAll(); fetchGenres() })
   color: var(--amber); border: 1px solid var(--amber); border-radius: 999px; padding: 1px 6px;
 }
 
-/* Fading, clamped text on the card */
 .review-text-fade-wrap { position: relative; overflow: hidden; max-height: 108px; margin-top: 10px; }
 .review-text-inner { color: var(--text); line-height: 1.6; word-break: break-word; }
 .text-fade-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: linear-gradient(to bottom, transparent, var(--bg-2)); pointer-events: none; }
@@ -400,7 +397,6 @@ onMounted(() => { fetchAll(); fetchGenres() })
 .expand-hint { position: absolute; bottom: 10px; right: 14px; font-size: 0.7rem; color: var(--text-3); font-style: italic; opacity: 0; transition: opacity var(--transition); pointer-events: none; }
 .review-card:hover .expand-hint { opacity: 1; }
 
-/* Expanded review popup */
 .rv-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 200; }
 .rv-card { position: relative; width: min(560px, 100%); max-height: 80vh; overflow-y: auto; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-2); box-shadow: var(--shadow-2); padding: 26px; }
 .rv-close { position: absolute; top: 12px; right: 12px; background: none; border: none; color: var(--text-3); font-size: 1.1rem; cursor: pointer; }

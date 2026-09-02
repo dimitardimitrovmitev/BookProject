@@ -234,7 +234,6 @@ async function fetchBookReviews() {
     const { data } = await bookReviewsApi.getAll({ userId: route.params.id, pageSize: 100 })
     bookReviews.value = data.items || []
 
-    // Fetch book titles we don't have yet
     const ids = [...new Set(bookReviews.value.map(r => r.bookId))].filter(id => !bookMap.value[id])
     const results = await Promise.allSettled(ids.map(id => booksApi.getById(id)))
     results.forEach((r, i) => {
@@ -259,7 +258,6 @@ async function fetchCharReviews() {
   finally { charReviewsLoading.value = false }
 }
 
-// Lazy load tab content (books detail) but keep counts accurate
 watch(activeTab, (tab) => {
   if (tab === 'bookreviews' && !bookReviews.value.length) fetchBookReviews()
   if (tab === 'charreviews' && !charReviews.value.length) fetchCharReviews()

@@ -169,7 +169,7 @@ async function fetchGenres() {
   try {
     const { data } = await genresApi.getAll()
     allGenres.value = data
-  } catch { /* non-fatal: filter just stays empty */ }
+  } catch {  }
 }
 
 function onSearch() {
@@ -198,7 +198,6 @@ function clearGenres() {
   fetchBooks()
 }
 
-// Read ?genres=1,5 (or repeated ?genres=1&genres=5) into the filter.
 function readGenresFromQuery() {
   const raw = route.query.genres
   if (raw == null) return []
@@ -206,8 +205,7 @@ function readGenresFromQuery() {
   return parts.map(v => parseInt(v)).filter(n => Number.isInteger(n))
 }
 
-// Keep the filter in sync when arriving with a ?genres query (e.g. from a book
-// page). Only refetch when it actually changes.
+
 watch(() => route.query.genres, () => {
   const ids = readGenresFromQuery()
   if (JSON.stringify(ids) === JSON.stringify(selectedGenreIds.value)) return

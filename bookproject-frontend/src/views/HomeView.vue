@@ -110,7 +110,6 @@
       </ol>
     </section>
 
-    <!-- ─── FROM THE STUDIO (ambient infinite marquee of community portraits) ─── -->
     <section v-if="portraits.length" class="studio full-bleed reveal">
       <div class="studio-inner">
         <header class="block-head">
@@ -122,7 +121,6 @@
         </header>
       </div>
 
-      <!-- Decorative, non-interactive drifting rows -->
       <div class="marquee" aria-hidden="true">
         <div
           v-for="(row, r) in marqueeRows"
@@ -181,8 +179,7 @@ const issueNo = computed(() => {
   return String(Math.floor((now - start) / 86400000)).padStart(3, '0')
 })
 
-// Featured = a rotating pick from the best-loved titles (so it varies each visit),
-// preferring ones that have a cover. Falls back to any book if nothing is rated yet.
+
 const featured = ref(null)
 function pickFeatured(list) {
   if (!list.length) return null
@@ -207,7 +204,6 @@ const leadText = computed(() => {
 
 const shelf = computed(() => books.value.slice(0, 14))
 
-// Single drifting row of the recent portraits.
 const marqueeRows = computed(() => portraits.value.length ? [portraits.value] : [])
 const topRated = computed(() =>
   books.value.filter(b => b.averageRating > 0)
@@ -229,19 +225,16 @@ async function load() {
     const { data } = await booksApi.getAll({ pageNumber: 1, pageSize: 40, sortBy: 'title', isDescending: false })
     books.value = data.items || []
     featured.value = pickFeatured(books.value)
-    // this call pulls 40 items, so use the response's real total (fallback: what we loaded)
     totalBooks.value = totalFrom(data, books.value.length)
   } catch { books.value = [] }
 
   try {
-    // 20 most recent portrait generations for the ambient marquee
     const { data } = await portraitsApi.gallery({ pageSize: 20, sortBy: 'createdAt', isDescending: true })
     portraits.value = data.items || []
     totalPortraits.value = totalFrom(data, portraits.value.length)
   } catch { portraits.value = [] }
 
   try {
-    // pageSize 1 → totalPages equals the true count when there's no explicit total field
     const { data } = await charactersApi.getAll({ pageNumber: 1, pageSize: 1 })
     totalCharacters.value = totalFrom(data) || data.totalPages || 0
   } catch { totalCharacters.value = 0 }
@@ -249,7 +242,6 @@ async function load() {
   loading.value = false
 }
 
-// ── Scroll reveal (subtle, respects reduced-motion) ──
 let observer = null
 function setupReveal() {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -267,7 +259,6 @@ function setupReveal() {
 onMounted(async () => {
   setupReveal()
   await load()
-  // re-scan for sections that mounted after data arrived
   requestAnimationFrame(setupReveal)
 })
 onBeforeUnmount(() => observer && observer.disconnect())
@@ -310,7 +301,6 @@ onBeforeUnmount(() => observer && observer.disconnect())
 .hero-cover-caption { position: absolute; top: 100%; right: 0; margin-top: 8px; }
 
 /* ── Ticker band ── */
-/* NB: only top/bottom margins here — full-bleed owns the left/right margins */
 .ticker { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--bg-2); margin-top: 40px; margin-bottom: 40px; }
 .ticker-inner {
   max-width: var(--shell-max); margin: 0 auto; padding: 14px 40px;
@@ -361,7 +351,6 @@ onBeforeUnmount(() => observer && observer.disconnect())
 .studio { background: var(--bg-2); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-top: 44px; margin-bottom: 44px; padding-bottom: 40px; }
 .studio-inner { max-width: var(--shell-max); margin: 0 auto; padding: 44px 40px 28px; }
 
-/* Ambient infinite marquee — decorative, non-interactive */
 .marquee {
   display: flex; flex-direction: column; gap: 20px;
   pointer-events: none; user-select: none;
