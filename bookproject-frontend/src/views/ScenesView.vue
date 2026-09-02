@@ -345,7 +345,8 @@ onUnmounted(() => {
 .spinner { width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--amber, #e0a800);border-radius:50%;animation:spin 0.8s linear infinite;display:inline-block; }
 @keyframes spin { to { transform:rotate(360deg); } }
 
-/* Lightbox */
+
+
 .lightbox-overlay {
   position:fixed;inset:0;z-index:1000;
   background:rgba(0,0,0,0.9);

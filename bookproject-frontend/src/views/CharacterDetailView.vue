@@ -716,6 +716,7 @@ onMounted(fetchAll)
 .card-expand-leave-active .expand-card {
   animation: cardSlideIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) reverse;
 }
+
 @keyframes cardSlideIn {
   from { transform: scale(0.94) translateY(14px); opacity: 0; }
   to   { transform: scale(1) translateY(0); opacity: 1; }
