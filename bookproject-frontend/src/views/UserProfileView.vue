@@ -60,7 +60,7 @@
                   :src="`https://covers.openlibrary.org/b/olid/${bookMap[ub.bookId].openLibraryId}-M.jpg`"
                   @error="coverErrors[ub.bookId] = true"
                 />
-                <div v-else class="ub-cover-fallback">📖</div>
+                <div v-else class="ub-cover-fallback"><svg class="fallback-mark" viewBox="0 0 48 48" aria-hidden="true"><g stroke="var(--amber)" stroke-width="2.4" fill="none" stroke-linecap="square"><path d="M8 22 V8 H22" /><path d="M40 26 V40 H26" /><line x1="18" y1="24" x2="30" y2="24" /></g></svg></div>
               </div>
               <div class="ub-info">
                 <p class="ub-title">{{ bookMap[ub.bookId]?.title || `Book #${ub.bookId}` }}</p>
@@ -300,7 +300,8 @@ onMounted(async () => {
 .user-book-card { padding: 0; overflow: hidden; text-decoration: none; color: inherit; }
 .ub-cover { height: 140px; background: var(--bg-3); overflow: hidden; }
 .ub-cover img { width: 100%; height: 100%; object-fit: cover; }
-.ub-cover-fallback { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2rem; opacity: 0.3; }
+.ub-cover-fallback { height: 100%; display: flex; align-items: center; justify-content: center; opacity: 0.4; }
+.ub-cover-fallback .fallback-mark { width: 38px; height: 38px; }
 .ub-info { padding: 10px 12px 12px; }
 .ub-title { font-family: var(--font-display); font-size: 0.9rem; color: var(--text); line-height: 1.3; }
 .ub-author { font-size: 0.78rem; color: var(--text-3); font-style: italic; margin-top: 3px; }

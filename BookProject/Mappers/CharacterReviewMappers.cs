@@ -21,6 +21,7 @@ namespace BookProject.Mappers
                 Memorability = review.Memorability,
                 OverallRating = review.OverallRating,
                 AiImageUrl = review.AiImageUrl,
+                PortraitImageUrl = review.PortraitImageUrl,
                 CreatedAt = review.CreatedAt
             };
         }

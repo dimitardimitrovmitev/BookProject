@@ -62,11 +62,6 @@ namespace BookProject.Repositories
                 portrait.CreatedAt = DateTime.UtcNow;
             }
 
-            var review = await _context.CharacterReviews
-                .FirstOrDefaultAsync(r => r.UserId == userId && r.CharacterId == characterId);
-            if (review != null)
-                review.AiImageUrl = result.ImageUrl;
-
             await _context.SaveChangesAsync();
 
             await _context.Entry(portrait).Reference(p => p.Character).LoadAsync();

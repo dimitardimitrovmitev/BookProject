@@ -65,7 +65,7 @@
           <div v-for="ub in visibleBooks" :key="ub.bookId" class="lib-row">
             <RouterLink :to="`/books/${ub.bookId}`" class="lib-row-cover">
               <img v-if="!coverErrors[ub.bookId] && coverUrl(ub)" :src="coverUrl(ub)" :alt="bookMap[ub.bookId]?.title" @error="coverErrors[ub.bookId] = true" />
-              <span v-else class="lib-row-cover-fallback">📖</span>
+              <span v-else class="lib-row-cover-fallback"><svg class="fallback-mark" viewBox="0 0 48 48" aria-hidden="true"><g stroke="var(--amber)" stroke-width="2.4" fill="none" stroke-linecap="square"><path d="M8 22 V8 H22" /><path d="M40 26 V40 H26" /><line x1="18" y1="24" x2="30" y2="24" /></g></svg></span>
             </RouterLink>
 
             <RouterLink :to="`/books/${ub.bookId}`" class="lib-row-main">
@@ -154,8 +154,8 @@
             :to="`/characters/${r.characterId}#my-review`"
             class="review-item card review-link char-review"
           >
-            <div v-if="r.aiImageUrl" class="cr-portrait">
-              <img :src="resolveMediaUrl(r.aiImageUrl)" :alt="charMap[r.characterId]?.name || 'Character portrait'" />
+            <div v-if="r.portraitImageUrl" class="cr-portrait">
+              <img :src="resolveMediaUrl(r.portraitImageUrl)" :alt="charMap[r.characterId]?.name || 'Character portrait'" />
             </div>
             <div class="cr-body">
               <div class="review-item-header">
@@ -434,7 +434,8 @@ onUnmounted(() => document.removeEventListener('click', closeMenu))
   border:1px solid var(--border-2, var(--border)); display:flex; align-items:center; justify-content:center;
 }
 .lib-row-cover img { width:100%; height:100%; object-fit:cover; }
-.lib-row-cover-fallback { font-size:1.3rem; opacity:0.4; }
+.lib-row-cover-fallback { display:flex; opacity:0.5; }
+.lib-row-cover-fallback .fallback-mark { width:22px; height:22px; }
 .lib-row-main { flex:1; min-width:0; display:flex; flex-direction:column; color:inherit; text-decoration:none; }
 .lib-row-title { font-family:var(--font-display); font-weight:700; font-size:1rem; color:var(--text); line-height:1.25; }
 .lib-row:hover .lib-row-title { text-decoration:underline; text-decoration-color:var(--amber); text-underline-offset:3px; }

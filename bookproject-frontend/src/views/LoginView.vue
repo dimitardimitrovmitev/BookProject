@@ -2,9 +2,14 @@
   <div class="auth-layout">
     <div class="auth-card">
       <div class="auth-brand">
-        <span class="auth-icon">📖</span>
-        <h1>BookProject</h1>
-        <p>Your literary companion</p>
+        <svg class="auth-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <g stroke="var(--amber)" stroke-width="2.4" fill="none" stroke-linecap="square">
+            <path d="M8 22 V8 H22" />
+            <path d="M40 26 V40 H26" />
+            <line x1="18" y1="24" x2="30" y2="24" />
+          </g>
+        </svg>
+        <h1>Storyframe</h1>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:16px">
@@ -87,9 +92,8 @@ async function submit() {
   justify-content: center;
 }
 .auth-brand { text-align: center; }
-.auth-icon { font-size: 2.5rem; display: block; margin-bottom: 12px; }
+.auth-mark { width: 52px; height: 52px; display: block; margin: 0 auto 14px; }
 .auth-brand h1 { font-size: 2rem; }
-.auth-brand p { color: var(--text-3); font-style: italic; }
 .auth-switch { text-align: center; color: var(--text-3); font-size: 0.9rem; }
 
 .auth-deco {

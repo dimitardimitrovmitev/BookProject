@@ -4,7 +4,7 @@
     <div class="book-hero">
       <div class="book-cover-large">
         <img v-if="!imgError && coverUrl" :src="coverUrl" :alt="book.title" @error="imgError = true" />
-        <div v-else class="cover-fallback">📖</div>
+        <div v-else class="cover-fallback"><svg class="fallback-mark" viewBox="0 0 48 48" aria-hidden="true"><g stroke="var(--amber)" stroke-width="2.4" fill="none" stroke-linecap="square"><path d="M8 22 V8 H22" /><path d="M40 26 V40 H26" /><line x1="18" y1="24" x2="30" y2="24" /></g></svg></div>
       </div>
       <div class="book-hero-info">
         <RouterLink to="/books" class="back-link">← Back to Books</RouterLink>
@@ -349,7 +349,8 @@ onMounted(() => { fetchAll(); fetchGenres() })
 .book-hero { display: flex; gap: 40px; margin-bottom: 48px; }
 .book-cover-large { flex-shrink: 0; width: 200px; border-radius: var(--radius-2); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow-2); }
 .book-cover-large img { width: 100%; display: block; }
-.cover-fallback { height: 280px; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: var(--bg-3); }
+.cover-fallback { height: 280px; display: flex; align-items: center; justify-content: center; background: var(--bg-3); }
+.cover-fallback .fallback-mark { width: 56px; height: 56px; opacity: 0.45; }
 .back-link { font-size: 0.85rem; color: var(--text-3); text-decoration: none; display: block; margin-bottom: 12px; }
 .back-link:hover { color: var(--amber); }
 .hero-author { color: var(--text-2); font-style: italic; font-size: 1.05rem; margin: 8px 0; }

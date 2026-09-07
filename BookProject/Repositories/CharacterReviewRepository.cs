@@ -17,9 +17,41 @@ namespace BookProject.Repositories
             _context = context;
         }
 
+
+        /// <summary>
+        /// Fills each review's PortraitImageUrl with the portrait its author generated
+        /// for that character (CharacterPortraits is the single source of truth).
+        /// </summary>
+        private async Task AttachPortraitsAsync(IReadOnlyCollection<CharacterReview> reviews)
+        {
+            if (reviews.Count == 0) return;
+
+            var characterIds = reviews.Select(r => r.CharacterId).Distinct().ToList();
+            var userIds = reviews.Select(r => r.UserId).Distinct().ToList();
+
+            var portraits = await _context.CharacterPortraits
+                .AsNoTracking()
+                .Where(p => characterIds.Contains(p.CharacterId) && userIds.Contains(p.UserId))
+                .Select(p => new { p.UserId, p.CharacterId, p.ImageUrl })
+                .ToListAsync();
+
+            var byUserAndCharacter = portraits.ToDictionary(p => (p.UserId, p.CharacterId), p => p.ImageUrl);
+
+            foreach (var review in reviews)
+            {
+                review.PortraitImageUrl = byUserAndCharacter.TryGetValue((review.UserId, review.CharacterId), out var imageUrl)
+                    ? imageUrl
+                    : null;
+            }
+        }
+
         public async Task<PagedResult<CharacterReview>> GetAllReviewsAsync(CharacterReviewQueryObject query)
         {
-            var reviews = _context.CharacterReviews.Include(r => r.Character).Include(r => r.User).AsQueryable();
+            var reviews = _context.CharacterReviews
+                .AsNoTracking()
+                .Include(r => r.Character)
+                .Include(r => r.User)
+                .AsQueryable();
 
             if (query.CharacterId.HasValue)
                 reviews = reviews.Where(r => r.CharacterId == query.CharacterId.Value);
@@ -50,6 +82,8 @@ namespace BookProject.Repositories
                 .Take(query.PageSize)
                 .ToListAsync();
 
+            await AttachPortraitsAsync(items);
+
             return new PagedResult<CharacterReview>
             {
                 Items = items,
@@ -61,7 +95,16 @@ namespace BookProject.Repositories
 
         public async Task<CharacterReview?> GetReviewByIdAsync(int id)
         {
-            return await _context.CharacterReviews.FindAsync(id);
+            var review = await _context.CharacterReviews
+                .AsNoTracking()
+                .Include(r => r.Character)
+                .Include(r => r.User)
+                .FirstOrDefaultAsync(r => r.CharacterReviewId == id);
+
+            if (review != null)
+                await AttachPortraitsAsync(new[] { review });
+
+            return review;
         }
 
         public async Task<bool> HasExistingReviewAsync(int userId, int characterId)
@@ -74,6 +117,10 @@ namespace BookProject.Repositories
         {
             await _context.CharacterReviews.AddAsync(review);
             await _context.SaveChangesAsync();
+
+            await _context.Entry(review).Reference(r => r.User).LoadAsync();
+            await AttachPortraitsAsync(new[] { review });
+
             return review;
         }
 
@@ -91,9 +138,12 @@ namespace BookProject.Repositories
             existing.ImpactOnStory = dto.ImpactOnStory;
             existing.Memorability = dto.Memorability;
             existing.OverallRating = (dto.DepthComplexity + dto.CharacterDevelopment + dto.ConsistencyBelievability + dto.ImpactOnStory + dto.Memorability) / 5f;
-            existing.AiImageUrl = dto.AiImageUrl;
 
             await _context.SaveChangesAsync();
+
+            await _context.Entry(existing).Reference(r => r.User).LoadAsync();
+            await AttachPortraitsAsync(new[] { existing });
+
             return existing;
         }
 

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace BookProject.Models
 {
     public class CharacterReview
@@ -17,6 +19,13 @@ namespace BookProject.Models
         public float OverallRating { get; set; }
 
         public string? AiImageUrl { get; set; }
+
+        /// <summary>
+        /// The portrait the review's author generated for this character.
+        /// Not stored on the review - resolved at read time from CharacterPortraits.
+        /// </summary>
+        [NotMapped]
+        public string? PortraitImageUrl { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

@@ -90,9 +90,9 @@
             <!-- 1. Portrait -->
             <div class="review-portrait">
               <img
-                v-if="r.aiImageUrl"
-                :src="resolveMediaUrl(r.aiImageUrl)"
-                :alt="`Portrait for ${character.name}`"
+                v-if="r.portraitImageUrl"
+                :src="resolveMediaUrl(r.portraitImageUrl)"
+                :alt="`${r.username || 'Reader'}’s portrait of ${character.name}`"
                 class="portrait-img"
               />
               <div v-else class="portrait-placeholder">
@@ -102,9 +102,6 @@
                     fill="rgba(200,146,58,0.08)" stroke="rgba(200,146,58,0.2)" stroke-width="4"/>
                   <circle cx="256" cy="280" r="120"
                     fill="rgba(200,146,58,0.08)" stroke="rgba(200,146,58,0.2)" stroke-width="4"/>
-                  <text x="256" y="310" text-anchor="middle"
-                    font-family="'Playfair Display', Georgia, serif"
-                    font-size="120" font-weight="700" fill="rgba(200,146,58,0.45)">{{ initial }}</text>
                 </svg>
               </div>
             </div>
@@ -165,9 +162,9 @@
               <!-- Portrait with spacing and border -->
               <div class="expand-portrait-wrap">
                 <img
-                  v-if="expandedReview.aiImageUrl"
-                  :src="resolveMediaUrl(expandedReview.aiImageUrl)"
-                  :alt="`Portrait for ${character.name}`"
+                  v-if="expandedReview.portraitImageUrl"
+                  :src="resolveMediaUrl(expandedReview.portraitImageUrl)"
+                  :alt="`${expandedReview.username || 'Reader'}’s portrait of ${character.name}`"
                   class="expand-portrait-img"
                 />
                 <div v-else class="expand-portrait-placeholder">
@@ -177,9 +174,6 @@
                       fill="rgba(200,146,58,0.08)" stroke="rgba(200,146,58,0.2)" stroke-width="4"/>
                     <circle cx="256" cy="280" r="120"
                       fill="rgba(200,146,58,0.08)" stroke="rgba(200,146,58,0.2)" stroke-width="4"/>
-                    <text x="256" y="310" text-anchor="middle"
-                      font-family="'Playfair Display', Georgia, serif"
-                      font-size="120" font-weight="700" fill="rgba(200,146,58,0.45)">{{ initial }}</text>
                   </svg>
                 </div>
               </div>
@@ -345,6 +339,8 @@ async function deletePortrait() {
     await portraitsApi.remove(character.value.characterId)
     myPortrait.value = null
     toast.success('Portrait removed')
+    const r = await characterReviewsApi.getAll({ characterId: route.params.id, pageSize: 100 }).catch(() => ({ data: { items: [] } }))
+    reviews.value = r.data.items || []
   } catch { toast.error('Failed to remove portrait') }
 }
 

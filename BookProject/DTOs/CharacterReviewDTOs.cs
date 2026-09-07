@@ -20,6 +20,7 @@ namespace BookProject.DTOs
             public float OverallRating { get; set; }
 
             public string? AiImageUrl { get; set; }
+            public string? PortraitImageUrl { get; set; }
             public DateTime CreatedAt { get; set; }
         }
 
