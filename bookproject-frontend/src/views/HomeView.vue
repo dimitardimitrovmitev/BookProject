@@ -55,11 +55,9 @@
       <div class="ticker-inner">
         <span class="ticker-item"><strong>{{ stat(totalBooks) }}</strong> titles catalogued</span>
         <span class="ticker-sep">❧</span>
-        <span class="ticker-item"><strong>{{ stat(totalCharacters) }}</strong> characters drawn</span>
+        <span class="ticker-item"><strong>{{ stat(totalCharacters) }}</strong> characters imported</span>
         <span class="ticker-sep">❧</span>
-        <span class="ticker-item"><strong>{{ stat(totalPortraits) }}</strong> portraits from the studio</span>
-        <span class="ticker-sep">❧</span>
-        <span class="ticker-item">Bound &amp; kept since MMXXVI</span>
+        <span class="ticker-item"><strong>{{ stat(totalPortraits) }}</strong> generated portraits</span>
       </div>
     </section>
 
@@ -114,8 +112,7 @@
       <div class="studio-inner">
         <header class="block-head">
           <div>
-            <span class="kicker kicker--amber">From the studio</span>
-            <h2>Faces, imagined</h2>
+            <h2>User generations</h2>
           </div>
           <RouterLink to="/explore" class="block-link">Enter the gallery →</RouterLink>
         </header>

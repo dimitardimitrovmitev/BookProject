@@ -27,7 +27,7 @@ const router = createRouter({
 router.beforeEach((to) => {
   const auth = useAuthStore()
   if (to.meta.auth && !auth.isAuthenticated) return '/login'
-  if (to.meta.guest && auth.isAuthenticated) return '/books'
+  if (to.meta.guest && auth.isAuthenticated) return '/'
 })
 
 export default router

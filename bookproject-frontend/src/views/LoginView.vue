@@ -70,7 +70,7 @@ async function submit() {
   serverError.value = ''
   try {
     await authStore.login(form.value)
-    router.push('/books')
+    router.push('/')
   } catch (e) {
     serverError.value = e.response?.data || 'Invalid email or password'
   } finally {

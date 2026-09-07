@@ -13,7 +13,6 @@
         <p class="hero-desc">{{ book.description }}</p>
         <div class="hero-meta">
           <span class="badge badge-gray">{{ pubYear }}</span>
-          <span class="badge badge-blue">{{ book.openLibraryId }}</span>
         </div>
         <div v-if="book.genres && book.genres.length" class="hero-genres">
           <RouterLink
