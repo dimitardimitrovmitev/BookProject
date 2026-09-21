@@ -1,4 +1,5 @@
-﻿namespace BookProject.Models
+﻿using System.ComponentModel.DataAnnotations;
+namespace BookProject.Models
 {
     public enum ReadingStatus
     {

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace BookProject.Models
 {
     public class BookReview
@@ -5,6 +6,7 @@ namespace BookProject.Models
         public int BookReviewId { get; set; }
         public int BookId { get; set; }
         public int UserId { get; set; }
+        [MaxLength(2000)]
         public string? ReviewText { get; set; }
         public int Rating { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

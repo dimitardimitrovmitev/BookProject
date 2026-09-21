@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace BookProject.Models
 {
   
@@ -7,13 +8,13 @@ namespace BookProject.Models
 
         public int UserId { get; set; }
         public int CharacterId { get; set; }
-
+        [MaxLength(600)]
         public string ImageUrl { get; set; } = null!;
-
+        [MaxLength(3000)]
         public string Prompt { get; set; } = null!;
-
+        [MaxLength(2000)]
         public string AppearanceDescription { get; set; } = null!;
-
+        
         public long? Seed { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

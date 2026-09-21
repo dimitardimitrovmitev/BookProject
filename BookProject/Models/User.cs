@@ -1,11 +1,16 @@
+using System.ComponentModel.DataAnnotations;
 namespace BookProject.Models
 {
     public class User
     {
         public int UserId { get; set; }
+        [MaxLength(100)]
         public string Username { get; set; } = null!;
+        [MaxLength(300)]
         public string Email { get; set; } = null!;
+        [MaxLength(200)]
         public string PasswordHash { get; set; } = null!;
+        [MaxLength(100)]
         public string Role { get; set; } = "User";
 
         public ICollection<UserBook> UserBooks { get; set; } = new List<UserBook>();

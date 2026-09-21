@@ -24,7 +24,7 @@ namespace BookProject.DTOs
 
             [StringLength(50)]
             public string? OpenLibraryId { get; set; }
-
+            [StringLength(50)]
             public string? CoverUrl { get; set; }
 
             public List<int>? GenreIds { get; set; }
@@ -69,7 +69,7 @@ namespace BookProject.DTOs
 
             [StringLength(50)]
             public string? OpenLibraryId { get; set; }
-
+            [StringLength(50)]
             public string? CoverUrl { get; set; }
 
             
