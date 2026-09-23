@@ -1,9 +1,8 @@
 <template>
   <div>
-    <div class="page-header">
+    <div class="page-header page-header--plain">
       <div class="page-header-left">
-        <h1>Users</h1>
-        <p>Browse reader profiles</p>
+        <h1>Readers</h1>
       </div>
     </div>
 

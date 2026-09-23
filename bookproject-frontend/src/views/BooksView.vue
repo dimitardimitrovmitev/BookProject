@@ -1,10 +1,8 @@
 <template>
   <div>
-    <div class="page-header">
+    <div class="page-header page-header--plain">
       <div class="page-header-left">
-        <span class="kicker kicker--amber">The Collection</span>
         <h1>Books</h1>
-        <p>Every title on the shelves, by hand and by heart.</p>
       </div>
       <div class="page-actions">
         <button v-if="authStore.isAdmin" class="btn btn-primary" @click="showForm = true">

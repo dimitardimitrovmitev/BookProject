@@ -1,10 +1,8 @@
 <template>
   <div>
-    <div class="page-header">
+    <div class="page-header page-header--plain">
       <div class="page-header-left">
-        <span class="kicker kicker--amber">Your Shelves</span>
         <h1>My Library</h1>
-        <p>Everything you're reading, meaning to read, and have read.</p>
       </div>
     </div>
 

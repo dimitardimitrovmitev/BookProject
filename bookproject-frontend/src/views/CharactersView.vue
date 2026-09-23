@@ -1,9 +1,8 @@
 <template>
   <div>
-    <div class="page-header">
+    <div class="page-header page-header--plain">
       <div class="page-header-left">
         <h1>Characters</h1>
-        <p>All characters across the collection</p>
       </div>
       <div class="page-actions">
         <button v-if="authStore.isAdmin" class="btn btn-primary" @click="showForm = true">

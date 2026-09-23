@@ -3,7 +3,7 @@
     <!-- Header -->
     <header class="profile-top">
       <div class="profile-kicker-row">
-        <p class="kicker kicker--amber">Your Account</p>
+        <p class="kicker kicker--amber">Your Role:</p>
         <span :class="authStore.isAdmin ? 'badge badge-amber' : 'badge badge-gray'">
           {{ authStore.isAdmin ? 'Editor' : 'Reader' }}
         </span>

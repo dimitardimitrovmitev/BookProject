@@ -4,8 +4,6 @@
     <!-- ─── FEATURED HERO ─── -->
     <section class="hero reveal">
       <div class="hero-text">
-        <span class="kicker kicker--amber">Featured · No. {{ issueNo }}</span>
-
         <template v-if="featured">
           <h1 class="hero-title display">{{ featured.title }}</h1>
           <p class="hero-author">by <span class="serif-italic">{{ featured.author }}</span></p>
@@ -23,7 +21,6 @@
 
           <div class="hero-actions">
             <RouterLink :to="`/books/${featured.id}`" class="btn btn-primary">Read the entry →</RouterLink>
-            <RouterLink to="/books" class="btn btn-secondary">Browse the shelves</RouterLink>
           </div>
         </template>
 
@@ -45,7 +42,6 @@
         <div v-else class="hero-cover-fallback">
           <span class="serif-italic">{{ featured.title }}</span>
         </div>
-        <span class="hero-cover-caption meta-mono">The Featured Title</span>
       </RouterLink>
       <div v-else-if="loading" class="hero-cover skeleton" style="aspect-ratio:2/3" />
     </section>
@@ -65,7 +61,6 @@
     <section v-if="shelf.length" class="block reveal">
       <header class="block-head">
         <div>
-          <span class="kicker">Newly shelved</span>
           <h2>On the shelf</h2>
         </div>
         <RouterLink to="/books" class="block-link">All titles →</RouterLink>
@@ -84,12 +79,10 @@
 
     <!-- ─── MOST RATED (editorial numbered list, no cards) ─── -->
     <section v-if="topRated.length" class="block reveal">
-      <header class="block-head">
+      <header class="block-head block-head--plain">
         <div>
-          <span class="kicker kicker--rubric">By the readers</span>
           <h2>Most rated</h2>
         </div>
-        <span class="block-note serif-italic">a running tally of the well-thumbed</span>
       </header>
 
       <ol class="ranklist">
@@ -110,7 +103,7 @@
 
     <section v-if="portraits.length" class="studio full-bleed reveal">
       <div class="studio-inner">
-        <header class="block-head">
+        <header class="block-head block-head--plain">
           <div>
             <h2>User generations</h2>
           </div>
@@ -139,9 +132,7 @@
     </section>
 
     <!-- ─── CLOSER ─── -->
-    <div class="fleuron reveal">❦</div>
     <section class="closer reveal">
-      <p class="closer-quote quote-line">“A room without books is like a body without a soul.”</p>
       <RouterLink to="/my-library" class="btn btn-secondary">Open my library</RouterLink>
     </section>
 
@@ -169,12 +160,6 @@ function totalFrom(data, fallback = 0) {
 const coverErrors = ref({})
 const heroImgError = ref(false)
 const root = ref(null)
-
-const issueNo = computed(() => {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), 0, 0)
-  return String(Math.floor((now - start) / 86400000)).padStart(3, '0')
-})
 
 
 const featured = ref(null)
@@ -275,7 +260,6 @@ onBeforeUnmount(() => observer && observer.disconnect())
   gap: 56px;
   align-items: end;
   padding: 24px 0 44px;
-  border-bottom: 1px solid var(--rule);
 }
 .hero-title { font-size: clamp(2.8rem, 6vw, 5rem); margin: 16px 0 4px; }
 .hero-author { font-size: 1.3rem; color: var(--text-2); margin-bottom: 22px; }
@@ -295,7 +279,6 @@ onBeforeUnmount(() => observer && observer.disconnect())
 }
 .hero-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hero-cover-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; color: var(--text-2); font-size: 1.2rem; }
-.hero-cover-caption { position: absolute; top: 100%; right: 0; margin-top: 8px; }
 
 /* ── Ticker band ── */
 .ticker { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--bg-2); margin-top: 40px; margin-bottom: 40px; }
@@ -310,11 +293,10 @@ onBeforeUnmount(() => observer && observer.disconnect())
 /* ── Generic block ── */
 .block { padding: 40px 0; }
 .block-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 26px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
-.block-head .kicker { display: flex; margin-bottom: 10px; }
 .block-head h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); }
+.block-head--plain { border-bottom: none; padding-bottom: 0; }
 .block-link { font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--text-2); white-space: nowrap; }
 .block-link:hover { color: var(--amber); }
-.block-note { color: var(--text-3); font-size: 1rem; }
 
 /* ── Cover rail ── */
 .rail { display: flex; gap: 24px; overflow-x: auto; padding-bottom: 14px; scrollbar-width: thin; scrollbar-color: var(--bg-4) transparent; }
@@ -373,7 +355,6 @@ onBeforeUnmount(() => observer && observer.disconnect())
 
 /* ── Closer ── */
 .closer { text-align: center; padding: 24px 0 48px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
-.closer-quote { max-width: 40ch; text-align: left; }
 
 @media (max-width: 860px) {
   .hero { grid-template-columns: 1fr; gap: 32px; }

@@ -52,7 +52,9 @@ namespace BookProject.Repositories
                 }
             }
 
-            books = query.SortBy switch
+            books = query.SortBy
+
+            switch
             {
                 BookSortBy.Author => query.SortDescending ? books.OrderByDescending(b => b.Author) : books.OrderBy(b => b.Author),
                 BookSortBy.PublishedDate => query.SortDescending ? books.OrderByDescending(b => b.PublishedDate) : books.OrderBy(b => b.PublishedDate),

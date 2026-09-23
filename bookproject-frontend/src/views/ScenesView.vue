@@ -1,9 +1,8 @@
 <template>
   <div>
-    <div class="page-header">
+    <div class="page-header page-header--plain">
       <div class="page-header-left">
-        <h1>My Scenes</h1>
-        <p>AI-generated scenes from the worlds of your books</p>
+        <h1>Scenes</h1>
       </div>
       <div class="page-actions">
         <button class="btn btn-primary" @click="openGenerate">✨ New Scene</button>
